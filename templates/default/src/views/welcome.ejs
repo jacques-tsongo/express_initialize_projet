@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Introduction à Node.js et Express.js - environnement prêt pour développer votre application.">
+  <title><%= title %> | <%= appName %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="page page-welcome">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="Accueil">
+        <span class="brand-mark" aria-hidden="true">
+          <span class="brand-dot node"></span>
+          <span class="brand-dot express"></span>
+        </span>
+        <span class="brand-name"><%= appName %></span>
+      </a>
+      <nav class="site-nav" aria-label="Navigation principale">
+        <a class="nav-link active" href="/">Présentation</a>
+        <a class="nav-link" href="/home">Accueil</a>
+        <a class="nav-link" href="https://nodejs.org/docs/latest/api/" target="_blank" rel="noopener noreferrer">Docs Node.js</a>
+        <a class="nav-link" href="https://expressjs.com/" target="_blank" rel="noopener noreferrer">Docs Express</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="container hero-inner">
+        <p class="eyebrow">Environnement de développement prêt</p>
+        <h1 class="hero-title">Construisez votre backend avec <span class="text-node">Node.js</span> et <span class="text-express">Express.js</span></h1>
+        <p class="hero-lead">Cette application a été générée automatiquement. Elle fournit une base claire, organisée et extensible pour créer des sites web et des API avec JavaScript côté serveur.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="/home">Voir la page d'accueil</a>
+          <a class="btn btn-secondary" href="https://expressjs.com/en/starter/installing.html" target="_blank" rel="noopener noreferrer">Guide Express</a>
+        </div>
+        <div class="hero-meta">
+          <span class="meta-pill"><span class="dot"></span>Serveur opérationnel</span>
+          <span class="meta-pill"><span class="dot"></span>Architecture MVC simple</span>
+          <span class="meta-pill"><span class="dot"></span>EJS + API JSON</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-logos">
+      <div class="container logo-grid">
+        <article class="logo-card">
+          <div class="logo-card-header">
+            <img class="tech-logo" src="/images/nodejs.svg" alt="Logo officiel de Node.js" width="180" height="110">
+          </div>
+          <p class="logo-caption">Environnement d'exécution JavaScript côté serveur</p>
+        </article>
+        <article class="logo-card">
+          <div class="logo-card-header">
+            <img class="tech-logo" src="/images/express.svg" alt="Logo d'Express.js" width="220" height="70">
+          </div>
+          <p class="logo-caption">Framework web minimaliste et flexible pour Node.js</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="nodejs">
+      <div class="container split">
+        <div class="split-content">
+          <p class="section-kicker">Présentation</p>
+          <h2 class="section-title">Qu'est-ce que Node.js ?</h2>
+          <p><strong>Node.js</strong> est un environnement d'exécution JavaScript open source, construit sur le moteur V8 de Chrome. Il permet d'exécuter du JavaScript en dehors du navigateur, notamment côté serveur.</p>
+          <p>Grâce à son modèle non bloquant et orienté événements, Node.js est particulièrement adapté aux applications qui gèrent de nombreuses requêtes simultanées, comme les API, les applications temps réel ou les services web.</p>
+          <ul class="check-list">
+            <li><span class="check">&#10003;</span><span>Un seul langage (JavaScript) côté client et côté serveur.</span></li>
+            <li><span class="check">&#10003;</span><span>Un vaste écosystème de paquets via npm.</span></li>
+            <li><span class="check">&#10003;</span><span>De bonnes performances pour les applications I/O intensives.</span></li>
+            <li><span class="check">&#10003;</span><span>Une grande communauté et une documentation officielle complète.</span></li>
+          </ul>
+          <a class="text-link" href="https://nodejs.org/en/learn/getting-started/introduction-to-nodejs" target="_blank" rel="noopener noreferrer">Lire la documentation Node.js &rarr;</a>
+        </div>
+        <div class="split-aside">
+          <div class="code-card">
+            <div class="code-card-header">
+              <span class="code-dot red"></span><span class="code-dot yellow"></span><span class="code-dot green"></span>
+              <span class="code-card-title">server.js</span>
+            </div>
+            <pre class="code-block"><code><span class="tok-keyword">import</span> app <span class="tok-keyword">from</span> <span class="tok-string">"./app.js"</span>;
+
+app.<span class="tok-fn">listen</span>(<span class="tok-number">3000</span>, () =&gt; {
+  console.<span class="tok-fn">log</span>(<span class="tok-string">"Serveur démarré"</span>);
+});</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="express">
+      <div class="container split reverse">
+        <div class="split-content">
+          <p class="section-kicker">Présentation</p>
+          <h2 class="section-title">Qu'est-ce qu'Express.js ?</h2>
+          <p><strong>Express.js</strong> est un framework web minimaliste pour Node.js. Il simplifie la création de serveurs HTTP, la définition de routes, la gestion des requêtes/réponses et l'intégration de middlewares.</p>
+          <p>Express ne vous impose pas une structure rigide : vous gardez la liberté de concevoir votre application comme vous le souhaitez. Ce générateur vous propose justement une base MVC claire pour démarrer rapidement sans perdre cette flexibilité.</p>
+          <ul class="check-list">
+            <li><span class="check">&#10003;</span><span>Routage simple et puissant pour pages web et API.</span></li>
+            <li><span class="check">&#10003;</span><span>Système de middlewares pour gérer l'authentification, les erreurs, etc.</span></li>
+            <li><span class="check">&#10003;</span><span>Compatible avec de nombreux moteurs de vues comme EJS.</span></li>
+            <li><span class="check">&#10003;</span><span>Léger, mature et largement utilisé en production.</span></li>
+          </ul>
+          <a class="text-link" href="https://expressjs.com/" target="_blank" rel="noopener noreferrer">Lire la documentation Express &rarr;</a>
+        </div>
+        <div class="split-aside">
+          <div class="code-card">
+            <div class="code-card-header">
+              <span class="code-dot red"></span><span class="code-dot yellow"></span><span class="code-dot green"></span>
+              <span class="code-card-title">routes/web.js</span>
+            </div>
+            <pre class="code-block"><code><span class="tok-keyword">import</span> { Router } <span class="tok-keyword">from</span> <span class="tok-string">"express"</span>;
+
+<span class="tok-keyword">const</span> router = <span class="tok-fn">Router</span>();
+router.<span class="tok-fn">get</span>(<span class="tok-string">"/"</span>, HomeController.welcome);
+
+<span class="tok-keyword">export default</span> router;</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="roles">
+      <div class="container">
+        <div class="section-heading">
+          <p class="section-kicker">Comprendre la base</p>
+          <h2 class="section-title">Leur rôle dans le développement web backend</h2>
+          <p class="section-lead">Node.js et Express.js se complètent : l'un fournit l'environnement d'exécution, l'autre fournit les outils pour bâtir votre application web.</p>
+        </div>
+        <div class="cards-grid">
+          <article class="info-card">
+            <div class="info-icon icon-node">N</div>
+            <h3>Node.js : le moteur</h3>
+            <p>Exécute votre code JavaScript sur le serveur, gère les connexions, les fichiers et les opérations réseau.</p>
+          </article>
+          <article class="info-card">
+            <div class="info-icon icon-express">E</div>
+            <h3>Express : la structure web</h3>
+            <p>Organise la réception des requêtes HTTP, le routage, les middlewares et l'envoi des réponses.</p>
+          </article>
+          <article class="info-card">
+            <div class="info-icon icon-app">A</div>
+            <h3>Votre application</h3>
+            <p>Vous écrivez les routes, contrôleurs, modèles et vues pour répondre aux besoins de votre projet.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="next-steps">
+      <div class="container">
+        <div class="section-heading">
+          <p class="section-kicker">Prêt à coder</p>
+          <h2 class="section-title">Prochaines étapes</h2>
+          <p class="section-lead">Votre projet est déjà configuré. Voici par où commencer.</p>
+        </div>
+        <div class="steps-grid">
+          <div class="step">
+            <span class="step-num">1</span>
+            <h3>Créez une route</h3>
+            <p>Ajoutez vos routes dans <code>src/routes/web.js</code> ou <code>src/routes/api.js</code>.</p>
+          </div>
+          <div class="step">
+            <span class="step-num">2</span>
+            <h3>Ajoutez un contrôleur</h3>
+            <p>Créez un fichier dans <code>src/controllers/</code> pour organiser la logique métier.</p>
+          </div>
+          <div class="step">
+            <span class="step-num">3</span>
+            <h3>Créez une vue</h3>
+            <p>Ajoutez un fichier EJS dans <code>src/views/</code> pour afficher une nouvelle page.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>Généré avec <strong>create-express-ejs-generate</strong>. Base prête pour votre projet.</p>
+      <div class="footer-links">
+        <a href="https://nodejs.org/" target="_blank" rel="noopener noreferrer">nodejs.org</a>
+        <a href="https://expressjs.com/" target="_blank" rel="noopener noreferrer">expressjs.com</a>
+        <a href="https://ejs.co/" target="_blank" rel="noopener noreferrer">ejs.co</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/js/app.js"></script>
+</body>
+</html>
