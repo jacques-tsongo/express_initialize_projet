@@ -66,11 +66,20 @@ export async function generateProject({ projectName, packageName, targetDir, tem
     throw new Error(`Template introuvable: ${templateDir}`);
   }
 
+  if (fs.existsSync(targetDir)) {
+    throw new Error(`Le dossier cible existe déjà: ${targetDir}`);
+  }
+
   fs.mkdirSync(targetDir, { recursive: true });
-  copyTemplate(templateDir, targetDir);
-  updatePackageJson(targetDir, packageName);
-  createEnvFile(targetDir);
-  finalizeGitignore(targetDir);
+  try {
+    copyTemplate(templateDir, targetDir);
+    updatePackageJson(targetDir, packageName);
+    createEnvFile(targetDir);
+    finalizeGitignore(targetDir);
+  } catch (error) {
+    fs.rmSync(targetDir, { recursive: true, force: true });
+    throw error;
+  }
 
   return { targetDir, projectName, packageName };
 }
