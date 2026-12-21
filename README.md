@@ -1,12 +1,16 @@
-# create-express-ejs-generate
+# create-express-project
 
-Générateur npm pour créer rapidement une application **Node.js + Express.js + EJS** avec une architecture MVC simple, prête à l'emploi.
+Générateur npm pour créer rapidement une application Node.js, Express.js et EJS avec une structure MVC simple.
 
-## Objectif
+## Fonctionnalités
 
-Créer un nouveau projet Express demande souvent de répéter les mêmes étapes : initialiser le serveur, configurer EJS, organiser les routes, préparer les middlewares, ajouter les fichiers statiques, etc.
-
-`create-express-ejs-generate` automatise cette mise en place avec une seule commande, tout en conservant **Express.js natif** et une structure claire inspirée des conventions MVC.
+- Application Express 5 avec moteur de vues EJS.
+- Routes web et API séparées.
+- Middlewares 404 et gestion des erreurs.
+- Fichiers statiques, CSS natif et ressources incluses.
+- Création d'un fichier `.env` à partir de `.env.example`.
+- Aucun lancement automatique de `npm install`.
+- Génération indépendante du répertoire depuis lequel la commande est exécutée.
 
 ## Prérequis
 
@@ -15,19 +19,21 @@ Créer un nouveau projet Express demande souvent de répéter les mêmes étapes
 
 ## Utilisation
 
-### Avec npm create
+Commande officielle avec npm :
 
 ```bash
-npm create express-ejs-generate mon-projet
+npm create express-project mon-projet
 ```
 
-### Avec npx
+Alternative avec npx :
 
 ```bash
-npx create-express-ejs-generate mon-projet
+npx create-express-project mon-projet
 ```
 
-### Puis lancer le projet
+Le générateur refuse de remplacer un dossier existant.
+
+## Après la génération
 
 ```bash
 cd mon-projet
@@ -35,53 +41,27 @@ npm install
 npm run dev
 ```
 
-Ouvrez ensuite [http://localhost:3000](http://localhost:3000).
+Puis ouvrez <http://localhost:3000>.
 
-> Le générateur ne lance pas `npm install` automatiquement.
-
-## Ce que le générateur crée
-
-- Un serveur Express 5 fonctionnel (`src/server.js`)
-- Une application Express préconfigurée (`src/app.js`)
-- EJS configuré comme moteur de vues
-- Routes séparées : web (`src/routes/web.js`) et API (`src/routes/api.js`)
-- Un contrôleur initial (`src/controllers/HomeController.js`)
-- Des middlewares 404 et gestion d'erreurs
-- Des vues EJS complètes (sans layouts/partials)
-- Fichiers statiques (`public/css`, `public/js`, `public/images`)
-- Configuration via `.env` / `.env.example`
-
-## Architecture générée
+## Structure générée
 
 ```text
 mon-projet/
 ├── public/
-│   ├── css/
-│   │   └── style.css
-│   ├── js/
-│   │   └── app.js
+│   ├── css/style.css
+│   ├── js/app.js
 │   └── images/
-│       ├── nodejs.svg
-│       └── express.svg
 ├── src/
 │   ├── app.js
 │   ├── server.js
-│   ├── config/
-│   │   └── app.config.js
-│   ├── routes/
-│   │   ├── web.js
-│   │   └── api.js
-│   ├── controllers/
-│   │   └── HomeController.js
-│   ├── models/
-│   │   └── README.md
-│   ├── middlewares/
-│   │   ├── notFound.js
-│   │   └── errorHandler.js
+│   ├── config/app.config.js
+│   ├── routes/web.js
+│   ├── routes/api.js
+│   ├── controllers/HomeController.js
+│   ├── models/README.md
+│   ├── middlewares/notFound.js
+│   ├── middlewares/errorHandler.js
 │   └── views/
-│       ├── welcome.ejs
-│       ├── home.ejs
-│       └── 404.ejs
 ├── .env
 ├── .env.example
 ├── .gitignore
@@ -89,56 +69,35 @@ mon-projet/
 └── README.md
 ```
 
-## Routes disponibles (projet généré)
+## Routes
 
-| Méthode | Route | Description |
+| Méthode | Route | Réponse |
 |---|---|---|
-| GET | `/` | Page de présentation Node.js & Express.js |
-| GET | `/home` | Page de bienvenue |
-| GET | `/api/health` | Vérification API (JSON) |
+| GET | `/` | Page de présentation |
+| GET | `/home` | Page d'accueil |
+| GET | `/api/health` | Vérification JSON |
 
-## Technologies utilisées
+## Personnalisation
 
-- [Node.js](https://nodejs.org/) (ES Modules)
-- [Express 5](https://expressjs.com/)
-- [EJS](https://ejs.co/)
-- [dotenv](https://github.com/motdotla/dotenv)
-- [nodemon](https://nodemon.io/) (développement)
-- CSS vanilla
+- Modifiez les routes web dans `src/routes/web.js`.
+- Modifiez les routes API dans `src/routes/api.js`.
+- Ajoutez la logique HTTP dans `src/controllers/`.
+- Ajoutez les vues indépendantes dans `src/views/`.
+- Consultez `src/models/README.md` pour intégrer des modèles sans base de données imposée.
+- Configurez `APP_NAME`, `NODE_ENV` et `PORT` dans `.env`.
 
-Aucune base de données n'est imposée.
-
-## Développement du générateur (ce dépôt)
+## Développement du générateur
 
 ```bash
-# Lancer les tests
 npm test
-
-# Tester la génération en local
 node bin/index.js mon-projet-test
-
-# Vérifier le contenu du package npm
 npm pack --dry-run
-```
-
-## Structure du dépôt générateur
-
-```text
-.
-├── bin/
-│   └── index.js          # Point d'entrée CLI
-├── src/
-│   ├── cli.js            # Analyse des arguments et orchestration
-│   ├── generator.js      # Copie du template et génération
-│   └── validator.js      # Validation du nom et du dossier cible
-├── templates/
-│   └── default/          # Template du projet généré
-├── tests/                # Tests automatisés (node:test)
-├── docs/
-├── package.json
-└── README.md
 ```
 
 ## Licence
 
 MIT
+
+## Dépôt
+
+<https://github.com/jacques-tsongo/express_initialize_projet>
