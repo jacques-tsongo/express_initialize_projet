@@ -1,4 +1,4 @@
-# Guide de développement (générateur)
+# Guide de développement
 
 ## Prérequis
 
