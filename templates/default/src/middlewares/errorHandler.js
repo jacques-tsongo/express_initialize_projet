@@ -1,5 +1,8 @@
-export function errorHandler(err, req, res, next) {
-  const statusCode = err.statusCode || err.status || 500;
+export function errorHandler(err, req, res) {
+  const candidateStatus = err.statusCode || err.status || 500;
+  const statusCode = Number.isInteger(candidateStatus) && candidateStatus >= 400 && candidateStatus <= 599
+    ? candidateStatus
+    : 500;
   const isApiRoute = req.originalUrl.startsWith("/api");
   const isProduction = process.env.NODE_ENV === "production";
 
@@ -18,7 +21,7 @@ export function errorHandler(err, req, res, next) {
 
   return res.status(statusCode).render("404", {
     title: statusCode === 404 ? "Page introuvable" : "Erreur serveur",
-    appName: process.env.APP_NAME || "My Express Application",
+    appName: process.env.APP_NAME || "Mon application Express",
     path: req.originalUrl,
     message: isProduction ? message : err.message,
   });
