@@ -1,4 +1,4 @@
-export function notFoundHandler(req, res, next) {
+export function notFoundHandler(req, res) {
   const isApiRoute = req.originalUrl.startsWith("/api");
 
   if (isApiRoute) {
@@ -12,7 +12,7 @@ export function notFoundHandler(req, res, next) {
 
   return res.status(404).render("404", {
     title: "Page introuvable",
-    appName: process.env.APP_NAME || "My Express Application",
+    appName: process.env.APP_NAME || "Mon application Express",
     path: req.originalUrl,
   });
 }
