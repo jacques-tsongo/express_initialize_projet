@@ -6,11 +6,11 @@ import { generateProject } from "./generator.js";
 
 function printHelp() {
   console.log(`
-create-express-ejs-generate - Générateur de projet Express + EJS
+create-express-project - Générateur de projet Express + EJS
 
 Usage:
-  npm create express-ejs-generate <nom-du-projet>
-  npx create-express-ejs-generate <nom-du-projet>
+  npm create express-project <nom-du-projet>
+  npx create-express-project <nom-du-projet>
 
 Options:
   -h, --help       Affiche cette aide
@@ -50,7 +50,7 @@ function parseArgs(argv) {
   return {
     help: flags.has("-h") || flags.has("--help"),
     version: flags.has("-v") || flags.has("--version"),
-    projectName: positional[0],
+    projectName: positional.join(" ") || undefined,
   };
 }
 
@@ -69,22 +69,19 @@ export async function run(argv) {
   }
 
   if (!projectName) {
-    console.error("Erreur: le nom du projet est requis.");
     printHelp();
-    process.exit(1);
+    throw new Error("Le nom du projet est requis.");
   }
 
   const nameCheck = validateProjectName(projectName);
   if (!nameCheck.valid) {
-    console.error(`Erreur: ${nameCheck.message}`);
-    process.exit(1);
+    throw new Error(nameCheck.message);
   }
 
   const targetDir = path.resolve(process.cwd(), nameCheck.name);
   const dirCheck = validateTargetDir(targetDir);
   if (!dirCheck.valid) {
-    console.error(`Erreur: ${dirCheck.message}`);
-    process.exit(1);
+    throw new Error(dirCheck.message);
   }
 
   console.log(`\nCréation du projet "${nameCheck.packageName}" dans ${targetDir} ...\n`);
