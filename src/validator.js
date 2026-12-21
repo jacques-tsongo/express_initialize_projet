@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const PROJECT_NAME_REGEX = /^(?:@[a-z0-9~][a-z0-9-._~]*\/)?[a-z0-9~][a-z0-9-._~]*$/;
+const PROJECT_NAME_REGEX = /^[a-z0-9][a-z0-9._-]*$/;
 
 export function validateProjectName(name) {
   if (!name || typeof name !== "string") {
@@ -43,19 +43,8 @@ export function validateTargetDir(targetDir) {
   if (!fs.existsSync(targetDir)) {
     return { valid: true };
   }
-
-  const stat = fs.statSync(targetDir);
-  if (!stat.isDirectory()) {
-    return { valid: false, message: `Le chemin "${targetDir}" existe déjà et n'est pas un dossier.` };
-  }
-
-  const entries = fs.readdirSync(targetDir);
-  if (entries.length > 0) {
-    return {
-      valid: false,
-      message: `Le dossier "${targetDir}" existe déjà et n'est pas vide. Choisissez un autre nom ou un dossier vide.`,
-    };
-  }
-
-  return { valid: true };
+  return {
+    valid: false,
+    message: `Le chemin "${targetDir}" existe déjà. Choisissez un autre nom de projet.`,
+  };
 }
