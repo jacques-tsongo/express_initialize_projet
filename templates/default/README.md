@@ -1,6 +1,6 @@
 # Mon projet Express
 
-Application générée avec `create-express-ejs-generate`.
+Application générée avec `create-express-project`.
 
 ## Démarrage
 
