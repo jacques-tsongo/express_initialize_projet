@@ -20,9 +20,9 @@ npm install
 npm run dev
 ```
 
-Le package est nommé `create-express-node-project`. Une fois publié, les commandes
-utilisateur sont `npm create express-node-project <nom-du-projet>` et
-`npx create-express-node-project <nom-du-projet>`.
+Le package est nommé `create-new-project-express`. Une fois publié, les commandes
+utilisateur sont `npm create new-project-express <nom-du-projet>` et
+`npx create-new-project-express <nom-du-projet>`.
 
 ## Tests automatisés
 
@@ -46,7 +46,7 @@ npm pack --dry-run
 ## Publication (plus tard)
 
 La publication npm n'est pas effectuée dans ce travail. Quand elle sera souhaitée :
-1. vérifier la version dans `package.json` et que `create-express-node-project` est disponible ;
+1. vérifier la version dans `package.json` et que `create-new-project-express` est disponible ;
 2. exécuter `npm test` ;
 3. exécuter `npm pack --dry-run` ;
 4. se connecter avec `npm login`, puis publier avec `npm publish`.

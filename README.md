@@ -1,4 +1,4 @@
-# create-express-node-project
+# create-new-project-express
 
 Générateur npm pour créer rapidement une application Node.js, Express.js et EJS avec une structure MVC simple.
 
@@ -22,7 +22,7 @@ Générateur npm pour créer rapidement une application Node.js, Express.js et E
 Commande officielle avec npm :
 
 ```bash
-npm create express-node-project mon-projet
+npm create new-project-express mon-projet
 ```
 
 npm transmet `mon-projet` au générateur comme argument positionnel.
@@ -30,7 +30,7 @@ npm transmet `mon-projet` au générateur comme argument positionnel.
 Alternative avec npx :
 
 ```bash
-npx create-express-node-project mon-projet
+npx create-new-project-express mon-projet
 ```
 
 Le générateur refuse de remplacer un dossier existant.
@@ -96,7 +96,7 @@ node bin/index.js mon-projet-test
 npm pack --dry-run
 ```
 
-Le nom publié est `create-express-node-project` (version actuelle : `1.0.1`). Aucune
+Le nom publié est `create-new-project-express` (version actuelle : `1.0.1`). Aucune
 dépendance n'est installée automatiquement dans le projet généré.
 
 ## Licence
