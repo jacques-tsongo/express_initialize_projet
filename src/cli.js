@@ -6,11 +6,11 @@ import { generateProject } from "./generator.js";
 
 function printHelp() {
   console.log(`
-create-express-project - Générateur de projet Express + EJS
+create-express-node-project - Générateur de projet Express + EJS
 
 Usage:
-  npm create express-project <nom-du-projet>
-  npx create-express-project <nom-du-projet>
+  npm create express-node-project <nom-du-projet>
+  npx create-express-node-project <nom-du-projet>
 
 Options:
   -h, --help       Affiche cette aide
