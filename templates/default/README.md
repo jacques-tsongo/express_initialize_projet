@@ -1,6 +1,6 @@
 # Mon projet Express
 
-Application générée avec `create-express-project`.
+Application générée avec `create-express-node-project`.
 
 ## Démarrage
 
