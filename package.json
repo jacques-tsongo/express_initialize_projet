@@ -1,10 +1,10 @@
 {
-  "name": "create-express-project",
-  "version": "1.0.2",
+  "name": "create-express-node-project",
+  "version": "1.0.1",
   "description": "Générateur CLI pour créer des projets Node.js + Express.js + EJS préconfigurés (architecture MVC simple).",
   "type": "module",
   "bin": {
-    "express-project": "bin/index.js"
+    "create-express-node-project": "./bin/index.js"
   },
   "files": [
     "bin/",
