@@ -13,11 +13,16 @@
     "README.md"
   ],
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22"
   },
   "scripts": {
     "test": "node --test",
     "test:watch": "node --test --watch"
+  },
+  "devDependencies": {
+    "ejs": "^3.1.10",
+    "express": "^5.1.0",
+    "supertest": "^7.3.2"
   },
   "keywords": [
     "create",

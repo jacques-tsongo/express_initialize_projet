@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 import { validateProjectName, validateTargetDir } from "./validator.js";
 import { generateProject } from "./generator.js";
 
+const KNOWN_FLAGS = new Set(["-h", "--help", "-v", "--version"]);
+
 function printHelp() {
   console.log(`
 create-express-ejs-generate - Générateur de projet Express + EJS
@@ -26,12 +28,11 @@ function getVersion() {
 }
 
 function parseArgs(argv) {
-  const args = [...argv];
   const flags = new Set();
   const positional = [];
   let endOfOptions = false;
 
-  for (const arg of args) {
+  for (const arg of argv) {
     if (endOfOptions) {
       positional.push(arg);
       continue;
@@ -41,10 +42,19 @@ function parseArgs(argv) {
       continue;
     }
     if (arg.startsWith("-")) {
+      if (!KNOWN_FLAGS.has(arg)) {
+        throw new Error(`Option inconnue : ${arg}. Utilisez --help pour afficher les options.`);
+      }
       flags.add(arg);
     } else {
       positional.push(arg);
     }
+  }
+
+  if (positional.length > 1) {
+    throw new Error(
+      `Un seul argument positionnel (nom du projet) est accepté, reçu : ${positional.join(", ")}.`
+    );
   }
 
   return {
@@ -69,22 +79,18 @@ export async function run(argv) {
   }
 
   if (!projectName) {
-    console.error("Erreur: le nom du projet est requis.");
-    printHelp();
-    process.exit(1);
+    throw new Error("Le nom du projet est requis.");
   }
 
   const nameCheck = validateProjectName(projectName);
   if (!nameCheck.valid) {
-    console.error(`Erreur: ${nameCheck.message}`);
-    process.exit(1);
+    throw new Error(nameCheck.message);
   }
 
   const targetDir = path.resolve(process.cwd(), nameCheck.name);
   const dirCheck = validateTargetDir(targetDir);
   if (!dirCheck.valid) {
-    console.error(`Erreur: ${dirCheck.message}`);
-    process.exit(1);
+    throw new Error(dirCheck.message);
   }
 
   console.log(`\nCréation du projet "${nameCheck.packageName}" dans ${targetDir} ...\n`);

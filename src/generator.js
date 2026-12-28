@@ -59,18 +59,38 @@ export function finalizeGitignore(targetDir) {
   }
 }
 
-export async function generateProject({ projectName, packageName, targetDir, templateName = "default" }) {
-  const templateDir = getTemplateDir(templateName);
-
+export async function generateProject({
+  projectName,
+  packageName,
+  targetDir,
+  templateName = "default",
+  templateDir = getTemplateDir(templateName),
+}) {
   if (!fs.existsSync(templateDir)) {
     throw new Error(`Template introuvable: ${templateDir}`);
   }
 
+  const existed = fs.existsSync(targetDir);
+  if (existed && fs.readdirSync(targetDir).length > 0) {
+    throw new Error(`Le dossier cible existe déjà et n'est pas vide: ${targetDir}`);
+  }
+
   fs.mkdirSync(targetDir, { recursive: true });
-  copyTemplate(templateDir, targetDir);
-  updatePackageJson(targetDir, packageName);
-  createEnvFile(targetDir);
-  finalizeGitignore(targetDir);
+  try {
+    copyTemplate(templateDir, targetDir);
+    updatePackageJson(targetDir, packageName);
+    createEnvFile(targetDir);
+    finalizeGitignore(targetDir);
+  } catch (error) {
+    if (existed) {
+      for (const entry of fs.readdirSync(targetDir)) {
+        fs.rmSync(path.join(targetDir, entry), { recursive: true, force: true });
+      }
+    } else {
+      fs.rmSync(targetDir, { recursive: true, force: true });
+    }
+    throw error;
+  }
 
   return { targetDir, projectName, packageName };
 }
