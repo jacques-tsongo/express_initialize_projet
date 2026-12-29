@@ -35,7 +35,8 @@ Les tests couvrent :
 - la validation du nom de projet ;
 - la génération du projet et des fichiers attendus ;
 - la composition modulaire du socle et des features ;
-- les options du CLI, le mode non interactif et la détection du gestionnaire de paquets ;
+- les options du CLI, le mode non interactif, le choix du dialecte Sequelize
+  (`--dialect`) et la détection du gestionnaire de paquets ;
 - la protection contre l'écrasement d'un dossier existant ;
 - la validation de la configuration du projet généré (`src/config/env.js`) ;
 - les en-têtes de sécurité (helmet/CSP), CORS, la limitation de requêtes sur `/api`
@@ -44,32 +45,46 @@ Les tests couvrent :
 - le CRUD users en couches, y compris les cas d'erreur `400`, `404` et `409` ;
 - les features de validation `zod` et `express-validator` sur toutes les routes users,
   cas d'erreur compris, ainsi que leurs tests unitaires ;
-- les features de bases de données SQL `postgres` et `mysql` : dépendances, scripts
+- les features de bases de données `postgres` et `mysql` : dépendances, scripts
   `db:migrate` et `db:seed`, variables `DB_*`, `docker-compose.yml`, parité d'interface
   des repositories, conflits entre features et échec de connexion clair avant
   `app.listen` (code de sortie `1`) ;
+- les features `mongoose` et `sequelize` : modèle `User` avec UUID sans identifiant
+  interne exposé, repositories, seed relançable, migrations versionnées Umzug pour
+  Sequelize (sans `sync({ alter: true })`), choix du dialecte et du pilote (`pg` ou
+  `mysql2`), conflits entre features et échec de connexion clair ;
 - le fonctionnement des routes du projet généré (après installation des dépendances) ;
 - les tests du projet généré (`test/env.test.js`, `test/api.test.js`,
   `test/users.test.js`, `test/web.test.js`, et `test/userValidation.test.js` avec une
   feature de validation) ;
 - la présence du template dans le package (`npm pack --dry-run`).
 
-## Validation d'un projet avec base SQL
+## Validation d'un projet avec base de données
 
 ```bash
+# PostgreSQL, MySQL ou Sequelize (dialecte postgres ou mysql)
 node bin/index.js mon-projet-sql --yes --no-install --no-git --db postgres
-cd mon-projet-sql
+node bin/index.js mon-projet-sequelize --yes --no-install --no-git --db sequelize --dialect mysql
+
+# MongoDB
+node bin/index.js mon-projet-mongo --yes --no-install --no-git --db mongoose
+```
+
+Puis, dans le projet généré :
+
+```bash
 docker compose up -d
 npm install
-npm run db:migrate
+npm run db:migrate   # sauf avec mongoose (pas de migration)
 npm run db:seed
 npm test
 npm run dev
 ```
 
-Refaire `npm run db:seed` puis vérifier qu'il n'y a aucun doublon, et tester le CRUD
-complet (`GET/POST/PUT/DELETE /api/users`). Sans Docker, utilisez une base PostgreSQL ou
-MySQL locale et adaptez `DB_*` dans `.env`.
+Refaire `npm run db:migrate` et `npm run db:seed` puis vérifier qu'il n'y a aucun doublon,
+et tester le CRUD complet (`GET/POST/PUT/DELETE /api/users`). Sans Docker, utilisez une
+base PostgreSQL, MySQL/MariaDB ou MongoDB locale et adaptez `DB_*` ou `MONGODB_URI` dans
+`.env`.
 
 ## Vérification du package
 

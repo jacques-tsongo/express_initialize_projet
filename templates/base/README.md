@@ -100,9 +100,16 @@ Le template `api` ne contient pas `public/`, `src/views/`, `src/routes/web.js`,
 Avec une feature de validation (`zod` ou `express-validator`), le projet contient aussi
 `src/middlewares/userValidation.js` et `test/userValidation.test.js`.
 
-Avec une feature de base de données SQL (`postgres` ou `mysql`), le projet contient aussi
-`docker-compose.yml`, `src/config/database.js`, `src/repositories/SqlUserRepository.js`,
-`src/db/migrate.js` et `src/db/seed.js`.
+Avec une feature de base de données, le projet contient aussi `docker-compose.yml` et
+`src/config/database.js` :
+
+- `postgres` / `mysql` : `src/repositories/SqlUserRepository.js`, `src/db/migrate.js`,
+  `src/db/seed.js` ;
+- `mongoose` : `src/models/User.js`, `src/repositories/MongooseUserRepository.js`,
+  `src/db/seed.js` ;
+- `sequelize` : `src/config/dialect.js`, `src/models/User.js`,
+  `src/repositories/SequelizeUserRepository.js`, `src/db/migrator.js`,
+  `src/db/migrations/0001-create-users.js`, `src/db/migrate.js`, `src/db/seed.js`.
 
 ## Routes disponibles
 
@@ -117,8 +124,11 @@ Avec une feature de base de données SQL (`postgres` ou `mysql`), le projet cont
 
 ## CRUD users
 
-Les utilisateurs sont stockés en mémoire par `src/repositories/InMemoryUserRepository.js`
-(exposé via `src/repositories/UserRepository.js`). Le flux est : route
+Par défaut, les utilisateurs sont stockés en mémoire par
+`src/repositories/InMemoryUserRepository.js` (exposé via
+`src/repositories/UserRepository.js`). Une feature de base de données remplace cette
+implémentation par `SqlUserRepository`, `MongooseUserRepository` ou
+`SequelizeUserRepository`, avec la même interface asynchrone. Le flux est : route
 (`src/routes/api.js`) → contrôleur (`src/controllers/UserController.js`) → service
 (`src/services/UserService.js`) → dépôt. Les erreurs métier utilisent
 `src/errors/HttpError.js` et sont formatées par `src/middlewares/errorHandler.js`.
@@ -138,37 +148,48 @@ Si une feature de validation a été choisie, `src/middlewares/userValidation.js
 les entrées au niveau des routes, place les données normalisées dans `req.validated` et
 répond `400` en cas d'erreur. Sinon, `UserService` applique sa propre validation métier.
 
-## Base de données SQL (optionnel)
+## Base de données (optionnel)
 
-Si le projet a été généré avec `--db postgres` ou `--db mysql`, les utilisateurs sont
-stockés en base via `src/repositories/SqlUserRepository.js` (même interface asynchrone
-que le repository en mémoire, requêtes paramétrées uniquement) et un pool de connexions
-est configuré dans `src/config/database.js`.
+Si le projet a été généré avec une feature de base de données (`--db postgres`, `mysql`,
+`mongoose` ou `sequelize`), les utilisateurs sont stockés en base via le repository
+correspondant et la connexion est configurée dans `src/config/database.js`.
 
 La connexion est attendue avant `app.listen` : si la base est indisponible, le serveur
 affiche un message explicite et s'arrête avec le code de sortie `1`.
 
 ```bash
+# PostgreSQL, MySQL ou Sequelize
 docker compose up -d
 npm run db:migrate
 npm run db:seed
 npm run dev
+
+# MongoDB (Mongoose) : pas de migration à lancer
+docker compose up -d
+npm run db:seed
+npm run dev
 ```
 
-- `npm run db:migrate` crée la table `users` (idempotent).
-- `npm run db:seed` insère deux utilisateurs de démonstration ; le script peut être
-  relancé sans créer de doublon.
-- Avec une base SQL, lancez la base et les migrations avant `npm test`.
+- Avec Sequelize, le dialecte (`postgres` ou `mysql`) et le pilote (`pg` ou `mysql2`)
+  sont choisis à la génération ; les migrations versionnées sont gérées par Umzug dans
+  `src/db/migrations/`.
+- `npm run db:migrate` (features SQL et Sequelize) crée la table `users` ; la commande
+  peut être relancée sans erreur.
+- `npm run db:seed` insère deux utilisateurs de démonstration sans créer de doublon s'il
+  est relancé.
+- Les identifiants sont des UUID et les champs internes ne sont pas exposés par l'API.
+- Avec une base SQL ou Sequelize, lancez la base et les migrations avant `npm test`.
 
 Variables ajoutées dans `.env.example` :
 
-| Variable | Description | Valeur par défaut (`postgres` / `mysql`) |
+| Variable | Description | Valeur par défaut |
 |---|---|---|
-| `DB_HOST` | Hôte de la base | `localhost` |
-| `DB_PORT` | Port de la base | `5432` / `3306` |
-| `DB_USER` | Utilisateur | `app` |
-| `DB_PASSWORD` | Mot de passe (développement uniquement) | `app` |
-| `DB_NAME` | Nom de la base | `express_app` |
+| `MONGODB_URI` | URI MongoDB (`mongoose` uniquement) | `mongodb://app:app@localhost:27017/express_app?authSource=admin` |
+| `DB_HOST` | Hôte de la base SQL | `localhost` |
+| `DB_PORT` | Port de la base SQL | `5432` / `3306` (celui du dialecte) |
+| `DB_USER` | Utilisateur SQL | `app` |
+| `DB_PASSWORD` | Mot de passe SQL (développement uniquement) | `app` |
+| `DB_NAME` | Nom de la base SQL | `express_app` |
 
 ## Personnalisation
 

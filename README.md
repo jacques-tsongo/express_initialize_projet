@@ -27,9 +27,9 @@ npm create new-project-express mon-projet
 npx create-new-project-express mon-projet
 ```
 
-Le CLI pose ensuite quelques questions (type de projet, base de données, validation, outils)
-puis installe les dépendances avec le gestionnaire détecté (`npm`, `pnpm` ou `yarn`) et
-initialise un dépôt Git.
+Le CLI pose ensuite quelques questions (type de projet, base de données et dialecte
+Sequelize si besoin, validation, outils) puis installe les dépendances avec le gestionnaire
+détecté (`npm`, `pnpm` ou `yarn`) et initialise un dépôt Git.
 
 ### Mode interactif et options
 
@@ -46,6 +46,7 @@ Options disponibles :
 | `-y`, `--yes` | Utilise les valeurs par défaut sans poser de question |
 | `--template <web\|api>` | Type de projet : `web` (EJS) ou `api` (API seule) |
 | `--db <x>` | Feature de base de données (`none` pour aucune) |
+| `--dialect <postgres\|mysql>` | Dialecte SQL de la feature `sequelize` (défaut : `postgres`) |
 | `--validator <x>` | Feature de validation (`none` pour aucune) |
 | `--tools <a,b>` | Features d'outils à ajouter, séparées par des virgules |
 | `--no-install` | N'installe pas les dépendances |
@@ -84,8 +85,9 @@ Ouvrez ensuite [http://localhost:3000](http://localhost:3000).
 - Tests du projet généré (`node --test` + `supertest`) dans `test/`
 - Une feature de validation optionnelle : `zod` ou `express-validator`, qui ajoute
   `src/middlewares/userValidation.js` et ses tests unitaires
-- Des features de base de données SQL optionnelles : `postgres` (`pg`) ou `mysql`
-  (`mysql2`), avec pool de connexions, repository SQL, migrations, seed et
+- Des features de base de données optionnelles : `postgres` (`pg`), `mysql` (`mysql2`),
+  `mongoose` (MongoDB) ou `sequelize` (dialecte `postgres` ou `mysql` avec `pg` /
+  `mysql2`), avec repository, seed, migrations SQL versionnées (Umzug pour Sequelize) et
   `docker-compose.yml`
 
 ## Architecture générée
@@ -147,9 +149,16 @@ Le template `api` retire les fichiers web (`public/`, `src/views/`,
 Avec une feature de validation, le projet contient aussi
 `src/middlewares/userValidation.js` et `test/userValidation.test.js`.
 
-Avec une feature de base de données SQL, le projet contient aussi `docker-compose.yml`,
-`src/config/database.js`, `src/repositories/SqlUserRepository.js`, `src/db/migrate.js`
-et `src/db/seed.js`.
+Avec une feature de base de données, le projet contient aussi `docker-compose.yml` et
+`src/config/database.js`. Les fichiers ajoutés dépendent de la feature :
+
+- `postgres` / `mysql` : `src/repositories/SqlUserRepository.js`, `src/db/migrate.js`,
+  `src/db/seed.js` ;
+- `mongoose` : `src/models/User.js`, `src/repositories/MongooseUserRepository.js`,
+  `src/db/seed.js` ;
+- `sequelize` : `src/config/dialect.js`, `src/models/User.js`,
+  `src/repositories/SequelizeUserRepository.js`, `src/db/migrator.js`,
+  `src/db/migrations/0001-create-users.js`, `src/db/migrate.js`, `src/db/seed.js`.
 
 ## Routes disponibles (projet généré)
 
@@ -169,10 +178,10 @@ et `src/db/seed.js`.
 Le CRUD est réparti en couches : `src/routes/api.js` appelle
 `src/controllers/UserController.js`, qui délègue à `src/services/UserService.js`,
 lequel passe par `src/repositories/UserRepository.js`. Par défaut, l'implémentation est
-en mémoire (`src/repositories/InMemoryUserRepository.js`) ; une feature SQL la remplace
-par `src/repositories/SqlUserRepository.js`, avec la même interface asynchrone. Les
-erreurs métier passent par `src/errors/HttpError.js` et sont formatées par
-`src/middlewares/errorHandler.js`.
+en mémoire (`src/repositories/InMemoryUserRepository.js`) ; une feature de base de données
+la remplace par `SqlUserRepository`, `MongooseUserRepository` ou
+`SequelizeUserRepository`, avec la même interface asynchrone. Les erreurs métier passent
+par `src/errors/HttpError.js` et sont formatées par `src/middlewares/errorHandler.js`.
 
 Réponses et codes :
 
@@ -193,29 +202,39 @@ La validation peut être renforcée au niveau des routes avec la feature `--vali
 les données normalisées dans `req.validated` et répond `400` avec le détail des champs
 invalides. Sans feature, le service conserve sa validation métier.
 
-## Bases de données SQL (features `postgres` et `mysql`)
+## Bases de données (features `postgres`, `mysql`, `mongoose` et `sequelize`)
 
-Deux features de base de données sont disponibles avec `--db` :
+Quatre features de base de données sont disponibles avec `--db` :
 
-| Feature | Pilote | Conteneur `docker-compose.yml` | Port par défaut |
+| Feature | Dépendances | Conteneur `docker-compose.yml` | Port par défaut |
 |---|---|---|---|
 | `postgres` | `pg` | `postgres:17-alpine` | `5432` |
 | `mysql` | `mysql2` | `mysql:8.4` | `3306` |
+| `mongoose` | `mongoose` | `mongo:8` | `27017` |
+| `sequelize` | `sequelize`, `umzug`, `pg` ou `mysql2` | `postgres:17-alpine` ou `mysql:8.4` | `5432` / `3306` |
 
 `postgres`, `mysql`, `mongoose` et `sequelize` sont exclusives : une seule feature de
 base de données peut être choisie par projet.
 
+Pour `sequelize`, le dialecte SQL est demandé en mode interactif ou choisi avec
+`--dialect postgres` / `--dialect mysql` (défaut avec `--yes` : `postgres`). Seul le
+pilote correspondant est installé (`pg` pour PostgreSQL, `mysql2` pour MySQL).
+
 Chaque feature fournit :
 
-- un pool de connexions dans `src/config/database.js` ;
-- `src/repositories/SqlUserRepository.js`, qui implémente la même interface asynchrone
-  que `src/repositories/InMemoryUserRepository.js` et n'utilise que des requêtes
-  paramétrées (`$1`, `$2`... pour PostgreSQL, `?` pour MySQL) ;
-- les scripts `npm run db:migrate` (crée la table `users`) et `npm run db:seed`
-  (insère deux utilisateurs de démonstration, relançable sans doublon) ;
-- les variables `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` et `DB_NAME` dans
-  `.env.example` (valeurs de développement alignées sur `docker-compose.yml`) ;
+- une connexion configurée dans `src/config/database.js` ;
+- un repository qui implémente la même interface asynchrone que
+  `src/repositories/InMemoryUserRepository.js` (`SqlUserRepository` avec requêtes
+  paramétrées, `MongooseUserRepository` ou `SequelizeUserRepository`) ;
+- un script `npm run db:seed` (insère deux utilisateurs de démonstration, relançable sans
+  doublon) ; les features SQL et Sequelize ajoutent aussi `npm run db:migrate` ;
+- les variables d'environnement dans `.env.example` (valeurs de développement alignées sur
+  `docker-compose.yml`) ;
 - un `docker-compose.yml` pour lancer la base localement.
+
+Les identifiants des utilisateurs sont des UUID (`randomUUID` ou `DataTypes.UUID`) et les
+champs internes ne sont pas exposés par l'API. Les migrations Sequelize sont versionnées
+avec Umzug dans `src/db/migrations/` ; aucun `sync({ alter: true })` n'est utilisé.
 
 La connexion à la base est attendue **avant** `app.listen` : si elle échoue, le serveur
 affiche un message clair et se termine avec le code de sortie `1`.
@@ -223,21 +242,28 @@ affiche un message clair et se termine avec le code de sortie `1`.
 Mise en route avec Docker :
 
 ```bash
+# PostgreSQL, MySQL ou Sequelize (dialecte SQL)
 docker compose up -d
 npm run db:migrate
 npm run db:seed
 npm run dev
+
+# MongoDB (Mongoose) : pas de migration à lancer
+docker compose up -d
+npm run db:seed
+npm run dev
 ```
 
-Variables ajoutées par les features SQL :
+Variables ajoutées par les features de base de données :
 
-| Variable | Description | Valeur par défaut (`postgres` / `mysql`) |
+| Variable | Description | Valeur par défaut |
 |---|---|---|
-| `DB_HOST` | Hôte de la base | `localhost` |
-| `DB_PORT` | Port de la base | `5432` / `3306` |
-| `DB_USER` | Utilisateur | `app` |
-| `DB_PASSWORD` | Mot de passe (développement uniquement) | `app` |
-| `DB_NAME` | Nom de la base | `express_app` |
+| `MONGODB_URI` | URI de connexion MongoDB (`mongoose` uniquement) | `mongodb://app:app@localhost:27017/express_app?authSource=admin` |
+| `DB_HOST` | Hôte de la base SQL (`postgres`, `mysql`, `sequelize`) | `localhost` |
+| `DB_PORT` | Port de la base SQL | `5432` / `3306` (celui du dialecte) |
+| `DB_USER` | Utilisateur SQL | `app` |
+| `DB_PASSWORD` | Mot de passe SQL (développement uniquement) | `app` |
+| `DB_NAME` | Nom de la base SQL | `express_app` |
 
 Un `DB_PORT` invalide produit un message de configuration explicite.
 
@@ -265,6 +291,8 @@ Une variable invalide empêche le démarrage avec un message clair.
 - [supertest](https://github.com/ladjs/supertest) (tests)
 - [Zod](https://zod.dev/) ou [express-validator](https://express-validator.github.io/) (feature de validation optionnelle)
 - [pg](https://node-postgres.com/) ou [mysql2](https://github.com/sidorares/node-mysql2) (features de base de données SQL optionnelles)
+- [Mongoose](https://mongoosejs.com/) (feature MongoDB optionnelle)
+- [Sequelize](https://sequelize.org/) et [Umzug](https://github.com/sequelize/umzug) (feature ORM SQL optionnelle)
 - CSS vanilla
 
 Aucune base de données n'est imposée.
