@@ -434,3 +434,35 @@ test("la feature docker ajoute un Dockerfile non-root et un .dockerignore", asyn
     fs.rmSync(base, { recursive: true, force: true });
   }
 });
+
+test("la feature ci ajoute un workflow GitHub Actions lançant lint et tests", async () => {
+  const { base, targetDir, result } = await generateToolProject(["ci"]);
+  try {
+    assert.deepEqual(result.features, ["ci"]);
+
+    const workflowPath = path.join(targetDir, ".github", "workflows", "ci.yml");
+    assert.ok(fs.existsSync(workflowPath));
+    assert.ok(fs.existsSync(path.join(targetDir, "test", "ci.test.js")));
+
+    const workflow = fs.readFileSync(workflowPath, "utf-8");
+    assert.match(workflow, /^name: CI$/m);
+    assert.match(workflow, /runs-on: ubuntu-latest/);
+    assert.match(workflow, /uses: actions\/checkout@v4/);
+    assert.match(workflow, /uses: actions\/setup-node@v4/);
+    assert.match(workflow, /node-version: 22/);
+    assert.match(workflow, /run: npm ci/);
+    assert.match(workflow, /if: hashFiles\('eslint\.config\.js'\) != ''/);
+    assert.match(workflow, /run: npm run lint/);
+    assert.match(workflow, /run: npm test/);
+
+    const generatedTest = spawnSync(process.execPath, ["--test", "test/ci.test.js"], {
+      cwd: targetDir,
+      encoding: "utf-8",
+      timeout: 60000,
+      env: { ...process.env, NODE_ENV: "test" },
+    });
+    assert.equal(generatedTest.status, 0, `${generatedTest.stdout}\n${generatedTest.stderr}`);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
