@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import supertest from "supertest";
+// @inject:user-test-cleanup
 
 process.env.NODE_ENV = "test";
 

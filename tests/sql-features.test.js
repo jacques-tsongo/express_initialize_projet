@@ -96,6 +96,13 @@ async function assertSqlFeature({
     );
     assert.match(repositoryEntry, /UserRepositoryImplementation = SqlUserRepository;/);
 
+    const usersTestContent = fs.readFileSync(
+      path.join(targetDir, "test", "users.test.js"),
+      "utf-8"
+    );
+    assert.doesNotMatch(usersTestContent, /@inject:/);
+    assert.match(usersTestContent, /after\(async \(\) => \{\s*await closeDatabase\(\);/);
+
     const serverContent = fs.readFileSync(path.join(targetDir, "src", "server.js"), "utf-8");
     assert.doesNotMatch(serverContent, /@inject:/);
     assert.match(serverContent, /await connectDatabase\(\);/);
