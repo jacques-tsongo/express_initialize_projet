@@ -207,3 +207,68 @@ test("une feature inconnue provoque une erreur", async () => {
     fs.rmSync(base, { recursive: true, force: true });
   }
 });
+
+test("une feature avec option utilise son variant par défaut", async () => {
+  const { base, targetDir } = await generateInTmp(["variant"]);
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(targetDir, "package.json"), "utf-8"));
+    assert.equal(pkg.dependencies["variant-a"], "^1.0.0");
+    assert.equal(pkg.dependencies["variant-b"], undefined);
+    assert.equal(fs.readFileSync(path.join(targetDir, "common.txt"), "utf-8").trim(), "common");
+    assert.equal(fs.readFileSync(path.join(targetDir, "mode.txt"), "utf-8").trim(), "a");
+    const env = fs.readFileSync(path.join(targetDir, ".env"), "utf-8");
+    assert.match(env, /^VARIANT_MODE=a$/m);
+    const serverContent = fs.readFileSync(path.join(targetDir, "src", "server.js"), "utf-8");
+    assert.match(serverContent, /variantStartup = true/);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("une feature avec option utilise le variant demandé", async () => {
+  const { base, targetDir } = await generateInTmp(["variant"], {
+    featureOptions: { variant: { mode: "b" } },
+  });
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(targetDir, "package.json"), "utf-8"));
+    assert.equal(pkg.dependencies["variant-a"], undefined);
+    assert.equal(pkg.dependencies["variant-b"], "^2.0.0");
+    assert.equal(fs.readFileSync(path.join(targetDir, "mode.txt"), "utf-8").trim(), "b");
+    const env = fs.readFileSync(path.join(targetDir, ".env"), "utf-8");
+    assert.match(env, /^VARIANT_MODE=b$/m);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("une valeur d'option invalide est refusée", async () => {
+  const base = makeTempDir();
+  try {
+    const targetDir = path.join(base, "mon-projet");
+    await assert.rejects(
+      generateProject({
+        projectName: "mon-projet",
+        packageName: "mon-projet",
+        targetDir,
+        featuresDir: fixturesDir,
+        features: ["variant"],
+        featureOptions: { variant: { mode: "c" } },
+      }),
+      /Valeur invalide pour l'option "mode".*variant/
+    );
+    await assert.rejects(
+      generateProject({
+        projectName: "mon-projet",
+        packageName: "mon-projet",
+        targetDir,
+        featuresDir: fixturesDir,
+        features: ["variant"],
+        featureOptions: { variant: { inconnue: "a" } },
+      }),
+      /Option inconnue "inconnue".*variant/
+    );
+    assert.equal(fs.existsSync(targetDir), false);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});

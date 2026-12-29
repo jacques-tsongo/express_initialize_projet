@@ -131,7 +131,111 @@ function ensureStringArray(value, field, featureId) {
   return [...value];
 }
 
-function normalizeFeature(raw, dirName) {
+function ensureInjectMap(value, featureId) {
+  const inject = value ?? {};
+  if (typeof inject !== "object" || inject === null || Array.isArray(inject)) {
+    throw new Error(`Le champ "inject" de la feature "${featureId}" doit être un objet.`);
+  }
+  for (const [marker, entry] of Object.entries(inject)) {
+    const items = Array.isArray(entry) ? entry : [entry];
+    if (items.some((item) => typeof item !== "string")) {
+      throw new Error(`Les injections du marqueur "${marker}" de la feature "${featureId}" doivent être des chaînes.`);
+    }
+  }
+  return inject;
+}
+
+function normalizeFeatureOption(raw, featureId) {
+  if (raw.option === undefined) {
+    if (raw.variants !== undefined) {
+      throw new Error(`La feature "${featureId}" définit des "variants" sans "option".`);
+    }
+    return null;
+  }
+
+  const option = raw.option;
+  if (!option || typeof option !== "object" || Array.isArray(option)) {
+    throw new Error(`Le champ "option" de la feature "${featureId}" doit être un objet.`);
+  }
+  ensureString(option.key, `Le champ "option.key" de la feature "${featureId}" doit être une chaîne.`);
+  const key = option.key.trim();
+  if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(key)) {
+    throw new Error(`Nom d'option invalide "${key}" pour la feature "${featureId}".`);
+  }
+  const question =
+    typeof option.question === "string" && option.question.trim()
+      ? option.question.trim()
+      : `Option ${key} :`;
+
+  if (!Array.isArray(option.choices) || option.choices.length === 0) {
+    throw new Error(`Le champ "option.choices" de la feature "${featureId}" doit être un tableau non vide.`);
+  }
+  const seen = new Set();
+  const choices = option.choices.map((choice) => {
+    if (!choice || typeof choice !== "object" || Array.isArray(choice)) {
+      throw new Error(`Chaque choix de l'option "${key}" de la feature "${featureId}" doit être un objet.`);
+    }
+    ensureString(choice.value, `Chaque choix de l'option "${key}" de la feature "${featureId}" doit avoir une valeur sous forme de chaîne.`);
+    ensureString(choice.label, `Chaque choix de l'option "${key}" de la feature "${featureId}" doit avoir un libellé sous forme de chaîne.`);
+    if (seen.has(choice.value)) {
+      throw new Error(`Choix dupliqué "${choice.value}" pour l'option "${key}" de la feature "${featureId}".`);
+    }
+    seen.add(choice.value);
+    return { value: choice.value, label: choice.label };
+  });
+  const defaultValue = option.defaultValue ?? choices[0].value;
+  if (!seen.has(defaultValue)) {
+    throw new Error(`Valeur par défaut inconnue "${defaultValue}" pour l'option "${key}" de la feature "${featureId}".`);
+  }
+
+  if (!raw.variants || typeof raw.variants !== "object" || Array.isArray(raw.variants)) {
+    throw new Error(`La feature "${featureId}" doit définir un objet "variants".`);
+  }
+  const variantKeys = Object.keys(raw.variants);
+  for (const value of seen) {
+    if (!variantKeys.includes(value)) {
+      throw new Error(`La feature "${featureId}" ne définit pas le variant "${value}".`);
+    }
+  }
+  for (const variantKey of variantKeys) {
+    if (!seen.has(variantKey)) {
+      throw new Error(`La feature "${featureId}" définit un variant inconnu "${variantKey}".`);
+    }
+  }
+
+  return { key, question, choices, defaultValue };
+}
+
+function mergeStringMaps(baseMap, variantMap, field, featureId, variantName) {
+  const merged = { ...baseMap };
+  for (const [key, value] of Object.entries(variantMap)) {
+    if (Object.prototype.hasOwnProperty.call(merged, key) && merged[key] !== value) {
+      throw new Error(
+        `Conflit de ${field} pour "${key}" entre la feature "${featureId}" et son variant "${variantName}".`
+      );
+    }
+    merged[key] = value;
+  }
+  return merged;
+}
+
+function mergeInjectMaps(baseInject, variantInject) {
+  const toArray = (value) => (Array.isArray(value) ? value : [value]);
+  const merged = {};
+  for (const [marker, value] of Object.entries(baseInject)) {
+    merged[marker] = toArray(value);
+  }
+  for (const [marker, value] of Object.entries(variantInject)) {
+    if (merged[marker]) {
+      merged[marker] = [...merged[marker], ...toArray(value)];
+    } else {
+      merged[marker] = toArray(value);
+    }
+  }
+  return merged;
+}
+
+function normalizeFeature(raw, dirName, featureOptions = {}) {
   if (!raw || typeof raw !== "object") {
     throw new Error(`La feature "${dirName}" doit exporter un objet.`);
   }
@@ -141,33 +245,110 @@ function normalizeFeature(raw, dirName) {
     throw new Error(`La feature "${dirName}" doit définir un "id" non vide.`);
   }
 
-  const inject = raw.inject ?? {};
-  if (typeof inject !== "object" || inject === null || Array.isArray(inject)) {
-    throw new Error(`Le champ "inject" de la feature "${id}" doit être un objet.`);
-  }
-  for (const [marker, value] of Object.entries(inject)) {
-    const items = Array.isArray(value) ? value : [value];
-    if (items.some((item) => typeof item !== "string")) {
-      throw new Error(`Les injections du marqueur "${marker}" de la feature "${id}" doivent être des chaînes.`);
-    }
-  }
-
-  return {
-    id,
-    label: typeof raw.label === "string" ? raw.label : id,
-    group: typeof raw.group === "string" ? raw.group : "general",
+  const baseInject = ensureInjectMap(raw.inject, id);
+  const option = normalizeFeatureOption(raw, id);
+  let definition = {
+    ...raw,
+    inject: baseInject,
     dependencies: ensureStringMap(raw.dependencies, "dependencies", id),
     devDependencies: ensureStringMap(raw.devDependencies, "devDependencies", id),
     scripts: ensureStringMap(raw.scripts, "scripts", id),
     env: ensureStringMap(raw.env, "env", id),
-    inject: { ...inject },
     requires: ensureStringArray(raw.requires, "requires", id),
     conflicts: ensureStringArray(raw.conflicts, "conflicts", id),
+  };
+  let variant = null;
+
+  if (option) {
+    const rawSelection = featureOptions?.[id] ?? {};
+    if (typeof rawSelection !== "object" || rawSelection === null || Array.isArray(rawSelection)) {
+      throw new Error(`Les options de la feature "${id}" doivent être un objet.`);
+    }
+    for (const key of Object.keys(rawSelection)) {
+      if (key !== option.key) {
+        throw new Error(
+          `Option inconnue "${key}" pour la feature "${id}" (option attendue : "${option.key}").`
+        );
+      }
+    }
+    const choiceValues = option.choices.map((choice) => choice.value);
+    const selected = rawSelection[option.key] ?? option.defaultValue;
+    if (!choiceValues.includes(selected)) {
+      throw new Error(
+        `Valeur invalide pour l'option "${option.key}" de la feature "${id}" : "${selected}". Valeurs acceptées : ${choiceValues.join(", ")}.`
+      );
+    }
+    const variantRaw = raw.variants[selected];
+    if (!variantRaw || typeof variantRaw !== "object" || Array.isArray(variantRaw)) {
+      throw new Error(`Le variant "${selected}" de la feature "${id}" doit être un objet.`);
+    }
+    variant = selected;
+    const variantInject = ensureInjectMap(variantRaw.inject, `${id}:${selected}`);
+    definition = {
+      ...definition,
+      label: typeof variantRaw.label === "string" ? variantRaw.label : definition.label,
+      dependencies: mergeStringMaps(
+        definition.dependencies,
+        ensureStringMap(variantRaw.dependencies, "dependencies", `${id}:${selected}`),
+        "dépendance",
+        id,
+        selected
+      ),
+      devDependencies: mergeStringMaps(
+        definition.devDependencies,
+        ensureStringMap(variantRaw.devDependencies, "devDependencies", `${id}:${selected}`),
+        "devDependency",
+        id,
+        selected
+      ),
+      scripts: mergeStringMaps(
+        definition.scripts,
+        ensureStringMap(variantRaw.scripts, "scripts", `${id}:${selected}`),
+        "script",
+        id,
+        selected
+      ),
+      env: mergeStringMaps(
+        definition.env,
+        ensureStringMap(variantRaw.env, "env", `${id}:${selected}`),
+        "variable d'environnement",
+        id,
+        selected
+      ),
+      inject: mergeInjectMaps(baseInject, variantInject),
+      requires: [
+        ...new Set([
+          ...definition.requires,
+          ...ensureStringArray(variantRaw.requires, "requires", `${id}:${selected}`),
+        ]),
+      ],
+      conflicts: [
+        ...new Set([
+          ...definition.conflicts,
+          ...ensureStringArray(variantRaw.conflicts, "conflicts", `${id}:${selected}`),
+        ]),
+      ],
+    };
+  }
+
+  return {
+    id,
+    label: typeof definition.label === "string" ? definition.label : id,
+    group: typeof definition.group === "string" ? definition.group : "general",
+    dependencies: definition.dependencies,
+    devDependencies: definition.devDependencies,
+    scripts: definition.scripts,
+    env: definition.env,
+    inject: definition.inject,
+    requires: definition.requires,
+    conflicts: definition.conflicts,
+    option,
+    variant,
     dir: raw.dir,
   };
 }
 
-export async function loadFeatures(featuresDir = getFeaturesDir()) {
+export async function loadFeatures(featuresDir = getFeaturesDir(), featureOptions = {}) {
   const registry = new Map();
   if (!fs.existsSync(featuresDir)) {
     return registry;
@@ -187,7 +368,7 @@ export async function loadFeatures(featuresDir = getFeaturesDir()) {
 
     const mod = await import(pathToFileURL(featureFile).href);
     const raw = mod.default ?? mod.feature ?? mod;
-    const feature = normalizeFeature(raw, entry.name);
+    const feature = normalizeFeature(raw, entry.name, featureOptions);
     feature.dir = featureDir;
 
     if (registry.has(feature.id)) {
@@ -508,8 +689,7 @@ function composeProject({ projectName, packageName, targetDir, baseDir, features
     files.set(destRel, entry);
   }
 
-  for (const feature of features) {
-    const filesDir = path.join(feature.dir, "files");
+  const addFeatureFiles = (feature, filesDir) => {
     for (const file of listFiles(filesDir)) {
       const existing = files.get(file.rel);
       if (existing) {
@@ -521,6 +701,16 @@ function composeProject({ projectName, packageName, targetDir, baseDir, features
         owner: { type: "feature", id: feature.id },
         data: fs.readFileSync(file.abs),
       });
+    }
+  };
+
+  for (const feature of features) {
+    addFeatureFiles(feature, path.join(feature.dir, "files"));
+    if (feature.variant) {
+      addFeatureFiles(
+        feature,
+        path.join(feature.dir, "variants", feature.variant, "files")
+      );
     }
   }
 
@@ -586,6 +776,7 @@ export async function generateProject({
   templateDir,
   featuresDir = getFeaturesDir(),
   features = [],
+  featureOptions = {},
   template = "web",
 }) {
   if (!VALID_TEMPLATES.has(template)) {
@@ -604,7 +795,14 @@ export async function generateProject({
     }
   }
 
-  const registry = await loadFeatures(featuresDir);
+  if (
+    featureOptions === null ||
+    typeof featureOptions !== "object" ||
+    Array.isArray(featureOptions)
+  ) {
+    throw new Error("Le paramètre featureOptions doit être un objet.");
+  }
+  const registry = await loadFeatures(featuresDir, featureOptions);
   const resolvedFeatures = resolveFeatures(features, registry);
   const { files } = composeProject({
     projectName,
