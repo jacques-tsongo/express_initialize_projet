@@ -1,4 +1,5 @@
 import { env } from "../config/env.js";
+import { logger } from "../config/logger.js";
 
 export function errorHandler(err, req, res, next) {
   if (res.headersSent) {
@@ -15,9 +16,9 @@ export function errorHandler(err, req, res, next) {
   const isApiRoute = req.originalUrl.startsWith("/api") || !req.app.get("view engine");
   const isProduction = env.isProduction;
 
-  console.error(
-    `[error] ${req.method} ${req.originalUrl} -> ${statusCode} : ${err.message}`,
-    err.stack || ""
+  logger.error(
+    { err, statusCode, method: req.method, url: req.originalUrl },
+    `${req.method} ${req.originalUrl} -> ${statusCode} : ${err.message}`
   );
 
   const message =

@@ -96,6 +96,65 @@ console.log("RESULT:" + JSON.stringify({ status: response.status, body: response
   }
 });
 
+test("le projet généré applique les en-têtes de sécurité et CORS", async () => {
+  const { base, targetDir } = await createGeneratedProject();
+  try {
+    const appUrl = pathToFileURL(path.join(targetDir, "src", "app.js")).href;
+    const { default: app } = await import(appUrl);
+
+    const page = await supertest(app).get("/");
+    assert.equal(page.status, 200);
+    assert.equal(page.headers["x-powered-by"], undefined);
+    const csp = page.headers["content-security-policy"];
+    assert.match(csp, /default-src 'self'/);
+    assert.match(csp, /style-src 'self' https:\/\/fonts\.googleapis\.com/);
+    assert.match(csp, /font-src 'self' https:\/\/fonts\.gstatic\.com/);
+    assert.match(csp, /script-src 'self'/);
+    assert.match(csp, /img-src 'self' data:/);
+    assert.match(page.headers["x-content-type-options"], /nosniff/);
+    assert.match(page.headers["x-frame-options"], /SAMEORIGIN/);
+
+    const css = await supertest(app).get("/css/style.css");
+    assert.equal(css.status, 200);
+    assert.match(css.headers["content-type"], /text\/css/);
+
+    const corsAllowed = await supertest(app)
+      .get("/api/health")
+      .set("Origin", "http://localhost:3000");
+    assert.equal(corsAllowed.headers["access-control-allow-origin"], "http://localhost:3000");
+    assert.equal(corsAllowed.headers["access-control-allow-credentials"], "true");
+
+    const corsDenied = await supertest(app)
+      .get("/api/health")
+      .set("Origin", "http://non-autorisee.example");
+    assert.equal(corsDenied.headers["access-control-allow-origin"], undefined);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("les routes /api sont limitées en nombre de requêtes", async () => {
+  const { base, targetDir } = await createGeneratedProject();
+  try {
+    const appUrl = pathToFileURL(path.join(targetDir, "src", "app.js")).href;
+    const { default: app } = await import(appUrl);
+
+    let response;
+    for (let index = 0; index < 105; index += 1) {
+      response = await supertest(app).get("/api/health");
+      if (response.status === 429) {
+        break;
+      }
+    }
+
+    assert.equal(response.status, 429);
+    assert.equal(response.body.success, false);
+    assert.equal(response.body.status, 429);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
 test("le gestionnaire d'erreurs web affiche une vue d'erreur avec le bon code", async () => {
   const { base, targetDir } = await createGeneratedProject();
   const originalConsoleError = console.error;

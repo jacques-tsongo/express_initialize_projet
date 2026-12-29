@@ -10,6 +10,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, "..");
 const tmpRoot = path.join(projectRoot, ".tmp");
 
+process.env.NODE_ENV = "test";
+
 test("le template api génère une API seule fonctionnelle", async () => {
   fs.mkdirSync(tmpRoot, { recursive: true });
   const base = fs.mkdtempSync(path.join(tmpRoot, "api-test-"));

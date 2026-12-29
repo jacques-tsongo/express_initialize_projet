@@ -1,8 +1,10 @@
 let env;
+let logger;
 let app;
 
 try {
   ({ env } = await import("./config/env.js"));
+  ({ logger } = await import("./config/logger.js"));
   ({ default: app } = await import("./app.js"));
 } catch (error) {
   console.error(`❌ ${error.message}`);
@@ -14,27 +16,27 @@ const PORT = env.port;
 // @inject:startup
 
 const server = app.listen(PORT, () => {
-  console.log(`✅ ${env.appName} est démarré.`);
-  console.log(`➡️  Serveur en cours d'exécution sur http://localhost:${PORT}`);
-  console.log(`➡️  Environnement : ${env.nodeEnv}`);
+  logger.info(`${env.appName} est démarré.`);
+  logger.info(`Serveur en cours d'exécution sur http://localhost:${PORT}`);
+  logger.info(`Environnement : ${env.nodeEnv}`);
 });
 
 server.on("error", (error) => {
   if (error.code === "EADDRINUSE") {
-    console.error(`❌ Le port ${PORT} est déjà utilisé. Modifiez PORT dans le fichier .env.`);
+    logger.error(`Le port ${PORT} est déjà utilisé. Modifiez PORT dans le fichier .env.`);
   } else {
-    console.error("❌ Erreur lors du démarrage du serveur :", error.message);
+    logger.error(`Erreur lors du démarrage du serveur : ${error.message}`);
   }
   process.exit(1);
 });
 
 process.on("unhandledRejection", (reason) => {
-  console.error("❌ Promesse rejetée non gérée :", reason);
+  logger.error({ err: reason }, "Promesse rejetée non gérée");
   server.close(() => process.exit(1));
 });
 
 process.on("uncaughtException", (error) => {
-  console.error("❌ Exception non capturée :", error.message);
+  logger.error({ err: error }, "Exception non capturée");
   process.exit(1);
 });
 

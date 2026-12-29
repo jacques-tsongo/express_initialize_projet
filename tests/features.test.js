@@ -12,6 +12,8 @@ const projectRoot = path.resolve(__dirname, "..");
 const fixturesDir = path.join(__dirname, "fixtures", "features");
 const tmpRoot = path.join(projectRoot, ".tmp");
 
+process.env.NODE_ENV = "test";
+
 function makeTempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "features-test-"));
 }
