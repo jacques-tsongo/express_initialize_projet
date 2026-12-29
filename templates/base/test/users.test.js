@@ -109,9 +109,7 @@ test("POST /api/users crée un utilisateur (201)", async () => {
 });
 
 test("POST /api/users refuse des données invalides (400)", async () => {
-  const missingName = await request
-    .post("/api/users")
-    .send({ email: uniqueEmail("sans-nom") });
+  const missingName = await request.post("/api/users").send({ email: uniqueEmail("sans-nom") });
   assert.equal(missingName.status, 400);
   assert.equal(missingName.body.success, false);
   assert.equal(missingName.body.status, 400);

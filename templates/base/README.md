@@ -22,12 +22,12 @@ Le serveur démarre par défaut sur `http://localhost:3000` (configurable via `.
 Toutes les variables d'environnement sont lues et validées dans `src/config/env.js`.
 Une valeur invalide empêche le démarrage avec un message explicite.
 
-| Variable | Description | Valeur par défaut |
-|---|---|---|
-| `APP_NAME` | Nom affiché de l'application | `My Express Application` |
-| `NODE_ENV` | `development`, `test` ou `production` | `development` |
-| `PORT` | Port d'écoute (entier entre 1 et 65535) | `3000` |
-| `CORS_ORIGINS` | Origines autorisées, séparées par des virgules, avec `http://` ou `https://` | `http://localhost:3000` |
+| Variable       | Description                                                                  | Valeur par défaut        |
+| -------------- | ---------------------------------------------------------------------------- | ------------------------ |
+| `APP_NAME`     | Nom affiché de l'application                                                 | `My Express Application` |
+| `NODE_ENV`     | `development`, `test` ou `production`                                        | `development`            |
+| `PORT`         | Port d'écoute (entier entre 1 et 65535)                                      | `3000`                   |
+| `CORS_ORIGINS` | Origines autorisées, séparées par des virgules, avec `http://` ou `https://` | `http://localhost:3000`  |
 
 Exemple de `.env` :
 
@@ -136,13 +136,13 @@ implémentation par `SqlUserRepository`, `MongooseUserRepository` ou
 Champs : `name` (2 à 100 caractères), `email` (valide, normalisé en minuscules),
 `role` (`user` par défaut, ou `admin`).
 
-| Cas | Statut |
-|---|---|
+| Cas                                      | Statut                                      |
+| ---------------------------------------- | ------------------------------------------- |
 | Liste / détail / création / modification | `200`, `201` avec `{ success: true, data }` |
-| Suppression | `204` sans contenu |
-| Données invalides | `400` avec `errors: [{ field, message }]` |
-| E-mail déjà utilisé | `409` |
-| Utilisateur introuvable | `404` |
+| Suppression                              | `204` sans contenu                          |
+| Données invalides                        | `400` avec `errors: [{ field, message }]`   |
+| E-mail déjà utilisé                      | `409`                                       |
+| Utilisateur introuvable                  | `404`                                       |
 
 Si une feature de validation a été choisie, `src/middlewares/userValidation.js` valide
 les entrées au niveau des routes, place les données normalisées dans `req.validated` et
@@ -182,14 +182,14 @@ npm run dev
 
 Variables ajoutées dans `.env.example` :
 
-| Variable | Description | Valeur par défaut |
-|---|---|---|
-| `MONGODB_URI` | URI MongoDB (`mongoose` uniquement) | `mongodb://app:app@localhost:27017/express_app?authSource=admin` |
-| `DB_HOST` | Hôte de la base SQL | `localhost` |
-| `DB_PORT` | Port de la base SQL | `5432` / `3306` (celui du dialecte) |
-| `DB_USER` | Utilisateur SQL | `app` |
-| `DB_PASSWORD` | Mot de passe SQL (développement uniquement) | `app` |
-| `DB_NAME` | Nom de la base SQL | `express_app` |
+| Variable      | Description                                 | Valeur par défaut                                                |
+| ------------- | ------------------------------------------- | ---------------------------------------------------------------- |
+| `MONGODB_URI` | URI MongoDB (`mongoose` uniquement)         | `mongodb://app:app@localhost:27017/express_app?authSource=admin` |
+| `DB_HOST`     | Hôte de la base SQL                         | `localhost`                                                      |
+| `DB_PORT`     | Port de la base SQL                         | `5432` / `3306` (celui du dialecte)                              |
+| `DB_USER`     | Utilisateur SQL                             | `app`                                                            |
+| `DB_PASSWORD` | Mot de passe SQL (développement uniquement) | `app`                                                            |
+| `DB_NAME`     | Nom de la base SQL                          | `express_app`                                                    |
 
 ## Personnalisation
 

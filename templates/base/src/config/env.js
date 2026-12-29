@@ -23,9 +23,7 @@ function parseNodeEnv(rawValue, errors) {
     return DEFAULT_NODE_ENV;
   }
   if (!VALID_NODE_ENVS.has(rawValue)) {
-    errors.push(
-      `NODE_ENV doit valoir development, test ou production (reçu : "${rawValue}").`
-    );
+    errors.push(`NODE_ENV doit valoir development, test ou production (reçu : "${rawValue}").`);
     return DEFAULT_NODE_ENV;
   }
   return rawValue;
@@ -66,9 +64,7 @@ function parseCorsOrigins(rawValue, errors) {
     }
 
     if (url.protocol !== "http:" && url.protocol !== "https:") {
-      errors.push(
-        `L'origine "${origin}" de CORS_ORIGINS doit commencer par http:// ou https://.`
-      );
+      errors.push(`L'origine "${origin}" de CORS_ORIGINS doit commencer par http:// ou https://.`);
       continue;
     }
 
@@ -101,9 +97,7 @@ export function loadEnv(source = process.env) {
   const corsOrigins = parseCorsOrigins(readString(source, "CORS_ORIGINS"), errors);
 
   if (errors.length > 0) {
-    throw new Error(
-      `Configuration invalide :\n${errors.map((error) => `- ${error}`).join("\n")}`
-    );
+    throw new Error(`Configuration invalide :\n${errors.map((error) => `- ${error}`).join("\n")}`);
   }
 
   const isProduction = nodeEnv === "production";

@@ -1,6 +1,6 @@
 import { env } from "../config/env.js";
 
-export function notFoundHandler(req, res, next) {
+export function notFoundHandler(req, res, _next) {
   const isApiRoute = req.originalUrl.startsWith("/api") || !req.app.get("view engine");
 
   if (isApiRoute) {

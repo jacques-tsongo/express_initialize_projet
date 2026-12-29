@@ -12,7 +12,6 @@ try {
 }
 
 const PORT = env.port;
-
 // @inject:startup
 
 const server = app.listen(PORT, () => {
@@ -68,5 +67,4 @@ process.on("uncaughtException", (error) => {
   logger.error({ err: error }, "Exception non capturée");
   process.exit(1);
 });
-
 // @inject:shutdown
