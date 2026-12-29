@@ -21,3 +21,15 @@ Point de départ : `bin/index.js`, `src/{cli,generator,validator}.js`, `template
 - Ne pas casser ce qui marche : lancer `npm test` avant et après.
 - Un module est terminé seulement si ses critères de validation passent réellement (commandes exécutées, pas supposées).
 - Finir par un résumé : fichiers modifiés, tests lancés, résultats, points restants.
+
+## Commits
+- Faire plusieurs petits commits pendant le travail, jamais un seul à la fin du module.
+- Un commit = un seul changement logique (un bug, une fonctionnalité, ses tests).
+- Commiter dès qu'une étape marche, après avoir lancé npm test.
+- Ne jamais utiliser "git add ." : ajouter les fichiers un par un, puis vérifier avec git status.
+- Si un commit dépasse environ 10 fichiers, le découper. Exception : un renommage ou un
+  déplacement, qui reste dans son propre commit.
+- Messages en français, format "type: description" (feat, fix, test, docs, refactor, chore).
+- Avant de coder, annoncer la liste des commits prévus.
+- Ne jamais commiter node_modules, .env ni les projets de test générés.
+- Ne pas faire de git push et ne pas réécrire les commits existants.

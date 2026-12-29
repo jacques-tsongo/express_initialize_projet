@@ -10,7 +10,7 @@ Créer un nouveau projet Express demande souvent de répéter les mêmes étapes
 
 ## Prérequis
 
-- Node.js >= 18
+- Node.js >= 22
 - npm
 
 ## Utilisation
@@ -27,17 +27,45 @@ npm create new-project-express mon-projet
 npx create-new-project-express mon-projet
 ```
 
+Le CLI pose ensuite quelques questions (type de projet, base de données, validation, outils)
+puis installe les dépendances avec le gestionnaire détecté (`npm`, `pnpm` ou `yarn`) et
+initialise un dépôt Git.
+
+### Mode interactif et options
+
+Sans option `--yes`, le CLI nécessite un terminal interactif. Pour tout définir sans question :
+
+```bash
+npm create new-project-express mon-projet --yes --template web --no-install
+```
+
+Options disponibles :
+
+| Option | Description |
+|---|---|
+| `-y`, `--yes` | Utilise les valeurs par défaut sans poser de question |
+| `--template <web\|api>` | Type de projet : `web` (EJS) ou `api` (API seule) |
+| `--db <x>` | Feature de base de données (`none` pour aucune) |
+| `--validator <x>` | Feature de validation (`none` pour aucune) |
+| `--tools <a,b>` | Features d'outils à ajouter, séparées par des virgules |
+| `--no-install` | N'installe pas les dépendances |
+| `--no-git` | N'initialise pas de dépôt Git |
+| `--pm <npm\|pnpm\|yarn>` | Gestionnaire de paquets à utiliser |
+| `-h`, `--help` | Affiche l'aide |
+| `-v`, `--version` | Affiche la version |
+
+Les listes de bases de données, validateurs et outils proviennent des features disponibles
+dans `templates/features/`.
+
 ### Puis lancer le projet
 
 ```bash
 cd mon-projet
-npm install
 npm run dev
 ```
 
+Si l'installation a été ignorée ou a échoué, relancez `npm install` dans le dossier du projet.
 Ouvrez ensuite [http://localhost:3000](http://localhost:3000).
-
-> Le générateur ne lance pas `npm install` automatiquement.
 
 ## Ce que le générateur crée
 
@@ -115,7 +143,7 @@ Aucune base de données n'est imposée.
 npm test
 
 # Tester la génération en local
-node bin/index.js mon-projet-test
+node bin/index.js mon-projet-test --yes --no-install
 
 # Vérifier le contenu du package npm
 npm pack --dry-run
@@ -132,7 +160,8 @@ npm pack --dry-run
 │   ├── generator.js      # Copie du template et génération
 │   └── validator.js      # Validation du nom et du dossier cible
 ├── templates/
-│   └── default/          # Template du projet généré
+│   ├── base/             # Socle du projet généré
+│   └── features/         # Features optionnelles (base de données, validation, outils)
 ├── tests/                # Tests automatisés (node:test)
 ├── docs/
 ├── package.json
