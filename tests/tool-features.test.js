@@ -327,3 +327,66 @@ test("la feature swagger documente exactement les routes API existantes sur /api
     fs.rmSync(base, { recursive: true, force: true });
   }
 });
+
+test("la feature pm2 ajoute un ecosystem.config.cjs cohérent avec le fichier .env", async () => {
+  const { base, targetDir, result } = await generateToolProject(["pm2"]);
+  try {
+    assert.deepEqual(result.features, ["pm2"]);
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(targetDir, "package.json"), "utf-8"));
+    assert.equal(pkg.devDependencies.pm2, "^7.1.4");
+    assert.equal(pkg.scripts["pm2:start"], "pm2 start ecosystem.config.cjs");
+    assert.equal(pkg.scripts["pm2:stop"], "pm2 stop ecosystem.config.cjs");
+    assert.equal(pkg.scripts["pm2:delete"], "pm2 delete ecosystem.config.cjs");
+
+    const configPath = path.join(targetDir, "ecosystem.config.cjs");
+    assert.ok(fs.existsSync(configPath));
+    const configContent = fs.readFileSync(configPath, "utf-8");
+    assert.match(configContent, /\.env/);
+    assert.match(configContent, /require\("dotenv"\)/);
+    assert.match(configContent, /script:\s*"src\/server\.js"/);
+    assert.ok(fs.existsSync(path.join(targetDir, "test", "pm2.test.js")));
+
+    fs.writeFileSync(
+      path.join(targetDir, ".env"),
+      [
+        "APP_NAME=Mon API PM2",
+        "NODE_ENV=production",
+        "PORT=4321",
+        "CORS_ORIGINS=http://localhost:4321",
+        "CUSTOM_VAR=hello",
+        "",
+      ].join("\n")
+    );
+
+    const runConfig = spawnSync(
+      process.execPath,
+      [
+        "-e",
+        "const config = require('./ecosystem.config.cjs'); process.stdout.write(JSON.stringify(config));",
+      ],
+      { cwd: targetDir, encoding: "utf-8", timeout: 30000 }
+    );
+    assert.equal(runConfig.status, 0, runConfig.stderr);
+    const config = JSON.parse(runConfig.stdout);
+    assert.equal(config.apps.length, 1);
+    const appConfig = config.apps[0];
+    assert.equal(appConfig.name, "mon-api-pm2");
+    assert.equal(appConfig.script, "src/server.js");
+    assert.equal(path.resolve(appConfig.cwd), path.resolve(targetDir));
+    assert.equal(appConfig.env.NODE_ENV, "production");
+    assert.equal(appConfig.env.PORT, "4321");
+    assert.equal(appConfig.env.APP_NAME, "Mon API PM2");
+    assert.equal(appConfig.env.CUSTOM_VAR, "hello");
+
+    const generatedTest = spawnSync(process.execPath, ["--test", "test/pm2.test.js"], {
+      cwd: targetDir,
+      encoding: "utf-8",
+      timeout: 60000,
+      env: { ...process.env, NODE_ENV: "test" },
+    });
+    assert.equal(generatedTest.status, 0, `${generatedTest.stdout}\n${generatedTest.stderr}`);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
