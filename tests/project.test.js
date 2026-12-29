@@ -120,7 +120,7 @@ test("le gestionnaire d'erreurs délègue si les en-têtes sont déjà envoyés"
     try {
       const { errorHandler } = await import(
         pathToFileURL(
-          path.join(projectRoot, "templates", "default", "src", "middlewares", "errorHandler.js")
+          path.join(projectRoot, "templates", "base", "src", "middlewares", "errorHandler.js")
         ).href
       );
       assert.equal(errorHandler.length, 4);

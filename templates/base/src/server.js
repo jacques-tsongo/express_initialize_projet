@@ -4,6 +4,8 @@ import { appConfig } from "./config/app.config.js";
 
 const PORT = appConfig.port;
 
+// @inject:startup
+
 const server = app.listen(PORT, () => {
   console.log(`✅ ${appConfig.name} est démarré.`);
   console.log(`➡️  Serveur en cours d'exécution sur http://localhost:${PORT}`);
@@ -28,3 +30,5 @@ process.on("uncaughtException", (error) => {
   console.error("❌ Exception non capturée :", error.message);
   process.exit(1);
 });
+
+// @inject:shutdown

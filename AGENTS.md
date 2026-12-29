@@ -2,7 +2,7 @@
 
 ## Le projet
 Commande npm (`npm create new-project-express <nom>`) qui génère un projet Express 5 complet.
-Point de départ : `bin/index.js`, `src/{cli,generator,validator}.js`, `templates/default/`.
+Point de départ : `bin/index.js`, `src/{cli,generator,validator}.js`, `templates/base/`, `templates/features/`.
 
 ## Règles
 - JavaScript uniquement, en ESM. Pas de TypeScript.
