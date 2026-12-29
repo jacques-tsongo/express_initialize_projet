@@ -17,8 +17,12 @@ node bin/index.js mon-projet-test --yes --no-install --no-git
 # Puis dans le projet généré
 cd mon-projet-test
 npm install
+npm test
 npm run dev
 ```
+
+Le projet généré contient ses propres tests (`test/env.test.js`, `test/api.test.js`
+et `test/web.test.js` pour le template web).
 
 ## Tests automatisés
 
@@ -32,7 +36,12 @@ Les tests couvrent :
 - la composition modulaire du socle et des features ;
 - les options du CLI, le mode non interactif et la détection du gestionnaire de paquets ;
 - la protection contre l'écrasement d'un dossier existant ;
+- la validation de la configuration du projet généré (`src/config/env.js`) ;
+- les en-têtes de sécurité (helmet/CSP), CORS, la limitation de requêtes sur `/api`
+  et les journaux `pino` ;
+- l'arrêt propre du serveur sur `SIGINT` et `SIGTERM` ;
 - le fonctionnement des routes du projet généré (après installation des dépendances) ;
+- les tests du projet généré (`test/env.test.js`, `test/api.test.js`, `test/web.test.js`) ;
 - la présence du template dans le package (`npm pack --dry-run`).
 
 ## Vérification du package
