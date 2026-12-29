@@ -23,7 +23,9 @@ npm run dev
 
 Le projet généré contient ses propres tests (`test/env.test.js`, `test/api.test.js`,
 `test/users.test.js` et `test/web.test.js` pour le template web). Avec une feature de
-validation, il ajoute `test/userValidation.test.js`.
+validation, il ajoute `test/userValidation.test.js`. Avec les features d'outils, il ajoute
+`test/upload.test.js`, `test/mail.test.js`, `test/swagger.test.js`, `test/pm2.test.js`,
+`test/docker.test.js` et `test/ci.test.js` selon les outils choisis.
 
 ## Tests automatisés
 
@@ -53,6 +55,12 @@ Les tests couvrent :
   interne exposé, repositories, seed relançable, migrations versionnées Umzug pour
   Sequelize (sans `sync({ alter: true })`), choix du dialecte et du pilote (`pg` ou
   `mysql2`), conflits entre features et échec de connexion clair ;
+- les features d'outils : configuration ESLint/Prettier et lint effectif du projet
+  généré, route `POST /api/upload` Multer (limite de taille, filtre de types, erreurs
+  JSON `400` et `413`), service Nodemailer et exemple d'envoi testable sans serveur SMTP,
+  Swagger UI `/api-docs` documentant exactement les routes `/api` existantes (y compris
+  `upload` et `mail`), `ecosystem.config.cjs` PM2 cohérent avec `.env`, `Dockerfile`
+  non-root et `.dockerignore`, workflow GitHub Actions lançant lint et tests ;
 - le fonctionnement des routes du projet généré (après installation des dépendances) ;
 - les tests du projet généré (`test/env.test.js`, `test/api.test.js`,
   `test/users.test.js`, `test/web.test.js`, et `test/userValidation.test.js` avec une
@@ -85,6 +93,29 @@ Refaire `npm run db:migrate` et `npm run db:seed` puis vérifier qu'il n'y a auc
 et tester le CRUD complet (`GET/POST/PUT/DELETE /api/users`). Sans Docker, utilisez une
 base PostgreSQL, MySQL/MariaDB ou MongoDB locale et adaptez `DB_*` ou `MONGODB_URI` dans
 `.env`.
+
+## Validation d'un projet avec les outils
+
+```bash
+node bin/index.js mon-projet-outils --yes --no-install --no-git \
+  --tools eslint-prettier,upload,mail,swagger,pm2,docker,ci
+```
+
+Puis, dans le projet généré :
+
+```bash
+npm install
+npm run lint
+npm run format:check
+npm test
+npm run dev
+```
+
+Vérifiez ensuite `GET /api/health`, `GET /api-docs` (et `/api-docs/json`), ainsi que les
+routes `POST /api/upload` et `POST /api/mail/example` (les tests utilisent un transport
+mail injecté, sans serveur SMTP). Les parties `docker` et `ci` se vérifient statiquement
+si Docker n'est pas disponible localement ; `pm2` peut être lancé avec
+`npm run pm2:start` puis arrêté avec `npm run pm2:delete`.
 
 ## Vérification du package
 

@@ -89,6 +89,8 @@ Ouvrez ensuite [http://localhost:3000](http://localhost:3000).
   `mongoose` (MongoDB) ou `sequelize` (dialecte `postgres` ou `mysql` avec `pg` /
   `mysql2`), avec repository, seed, migrations SQL versionnées (Umzug pour Sequelize) et
   `docker-compose.yml`
+- Des features d'outils optionnelles (`--tools`) : `eslint-prettier`, `upload`, `mail`,
+  `swagger`, `pm2`, `docker` et `ci`
 
 ## Architecture générée
 
@@ -267,6 +269,39 @@ Variables ajoutées par les features de base de données :
 
 Un `DB_PORT` invalide produit un message de configuration explicite.
 
+## Outils optionnels (features `eslint-prettier`, `upload`, `mail`, `swagger`, `pm2`, `docker` et `ci`)
+
+Les features d'outils se sélectionnent avec `--tools` (plusieurs identifiants séparés par
+des virgules, ou en mode interactif) :
+
+| Feature | Ce qu'elle ajoute |
+|---|---|
+| `eslint-prettier` | ESLint 10 en flat config (`eslint.config.js`), Prettier (`.prettierrc.json`, `.prettierignore`) et les scripts `lint`, `lint:fix`, `format`, `format:check` |
+| `upload` | Multer 2 et la route `POST /api/upload` (champ `file`, stockage mémoire, limite de 5 Mo, filtre de types activé : `image/jpeg`, `image/png`, `image/webp`, `image/gif`, `application/pdf`) avec erreurs JSON `400` (type refusé ou fichier absent) et `413` (fichier trop volumineux) |
+| `mail` | Nodemailer, le service `src/services/mailService.js` (`createMailService`, `getMailConfig`) et l'exemple `POST /api/mail/example`, testable sans serveur SMTP réel grâce à l'injection d'un transport |
+| `swagger` | Swagger UI Express, l'interface `/api-docs`, les documents OpenAPI `/api-docs/json`, `/api-docs/swagger.json` et `/api-docs.json`, générés dynamiquement depuis les routes `/api` réellement montées (y compris `upload` et `mail`) |
+| `pm2` | `ecosystem.config.cjs` cohérent avec `.env` (`name`, `cwd`, `script: src/server.js`, variables `PORT`, `NODE_ENV` et `.env`) et les scripts `pm2:start`, `pm2:stop`, `pm2:delete` |
+| `docker` | Un `Dockerfile` multi-étapes logique `node:22-alpine` avec utilisateur non-root `USER node`, `npm ci --omit=dev`, `EXPOSE 3000` et `CMD ["node", "src/server.js"]`, plus un `.dockerignore` excluant `node_modules/`, `.git/`, `.env` et les journaux |
+| `ci` | Un workflow GitHub Actions `.github/workflows/ci.yml` sous Node.js 22 : `npm ci`, lint si `eslint.config.js` est présent (`npm run lint`) et `npm test` |
+
+Chaque feature d'outil fournit son propre fichier de test dans `test/` du projet généré
+(`upload.test.js`, `mail.test.js`, `swagger.test.js`, `pm2.test.js`, `docker.test.js`,
+`ci.test.js`).
+
+Variables ajoutées par la feature `mail` :
+
+| Variable | Description | Valeur par défaut |
+|---|---|---|
+| `SMTP_HOST` | Hôte du serveur SMTP | `localhost` |
+| `SMTP_PORT` | Port SMTP | `1025` |
+| `SMTP_SECURE` | Connexion TLS (`true` ou `false`) | `false` |
+| `SMTP_USER` | Utilisateur SMTP (optionnel) | vide |
+| `SMTP_PASSWORD` | Mot de passe SMTP (optionnel) | vide |
+| `MAIL_FROM` | Expéditeur par défaut | `no-reply@example.com` |
+
+Pour tester l'envoi d'e-mails sans serveur SMTP, injectez un transport factice ou
+`jsonTransport` dans `createMailService({ transport })` (comme dans `test/mail.test.js`).
+
 ## Configuration du projet généré
 
 | Variable | Description | Valeur par défaut |
@@ -293,6 +328,11 @@ Une variable invalide empêche le démarrage avec un message clair.
 - [pg](https://node-postgres.com/) ou [mysql2](https://github.com/sidorares/node-mysql2) (features de base de données SQL optionnelles)
 - [Mongoose](https://mongoosejs.com/) (feature MongoDB optionnelle)
 - [Sequelize](https://sequelize.org/) et [Umzug](https://github.com/sequelize/umzug) (feature ORM SQL optionnelle)
+- [ESLint](https://eslint.org/) et [Prettier](https://prettier.io/) (feature `eslint-prettier` optionnelle)
+- [Multer](https://github.com/expressjs/multer) (feature `upload` optionnelle)
+- [Nodemailer](https://nodemailer.com/) (feature `mail` optionnelle)
+- [Swagger UI Express](https://github.com/scottie1984/swagger-ui-express) (feature `swagger` optionnelle)
+- [PM2](https://pm2.keymetrics.io/) (feature `pm2` optionnelle), Docker (feature `docker` optionnelle) et GitHub Actions (feature `ci` optionnelle)
 - CSS vanilla
 
 Aucune base de données n'est imposée.

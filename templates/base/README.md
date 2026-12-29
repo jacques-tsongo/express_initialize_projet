@@ -16,6 +16,10 @@ Le serveur démarre par défaut sur `http://localhost:3000` (configurable via `.
 - `npm run dev` : démarre le serveur en développement avec le mode `--watch` de Node.js.
 - `npm start` : démarre le serveur (utilisez `NODE_ENV=production` en production).
 - `npm test` : lance les tests (`node --test` + supertest).
+- `npm run lint` / `npm run lint:fix` / `npm run format` / `npm run format:check` :
+  lint et formatage avec la feature `eslint-prettier`.
+- `npm run pm2:start` / `npm run pm2:stop` / `npm run pm2:delete` : gestion du processus
+  avec la feature `pm2`.
 
 ## Configuration
 
@@ -111,6 +115,17 @@ Avec une feature de base de données, le projet contient aussi `docker-compose.y
   `src/repositories/SequelizeUserRepository.js`, `src/db/migrator.js`,
   `src/db/migrations/0001-create-users.js`, `src/db/migrate.js`, `src/db/seed.js`.
 
+Avec les features d'outils (`--tools`), le projet contient aussi :
+
+- `eslint-prettier` : `eslint.config.js` (flat config), `.prettierrc.json`,
+  `.prettierignore` ;
+- `upload` : `src/routes/upload.js`, `test/upload.test.js` ;
+- `mail` : `src/services/mailService.js`, `src/routes/mail.js`, `test/mail.test.js` ;
+- `swagger` : `src/docs/swagger.js`, `src/routes/docs.js`, `test/swagger.test.js` ;
+- `pm2` : `ecosystem.config.cjs`, `test/pm2.test.js` ;
+- `docker` : `Dockerfile` (`USER node` non-root), `.dockerignore`, `test/docker.test.js` ;
+- `ci` : `.github/workflows/ci.yml`, `test/ci.test.js`.
+
 ## Routes disponibles
 
 - `GET /` : page de présentation Node.js / Express.js.
@@ -121,6 +136,14 @@ Avec une feature de base de données, le projet contient aussi `docker-compose.y
 - `POST /api/users` : création d'un utilisateur.
 - `PUT /api/users/:id` : modification d'un utilisateur.
 - `DELETE /api/users/:id` : suppression d'un utilisateur.
+- `POST /api/upload` (feature `upload`) : upload d'un fichier (champ `file`, 5 Mo maximum,
+  types `image/jpeg`, `image/png`, `image/webp`, `image/gif` et `application/pdf`) ;
+  erreurs JSON `400` ou `413`.
+- `POST /api/mail/example` (feature `mail`) : exemple d'envoi d'e-mail via le service
+  Nodemailer (champs `to`, `subject`, `text`, `html` optionnel).
+- `GET /api-docs` (feature `swagger`) : interface Swagger UI ; le document OpenAPI est
+  disponible sur `GET /api-docs/json`, `GET /api-docs/swagger.json` et
+  `GET /api-docs.json`.
 
 ## CRUD users
 
@@ -190,6 +213,38 @@ Variables ajoutées dans `.env.example` :
 | `DB_USER`     | Utilisateur SQL                             | `app`                                                            |
 | `DB_PASSWORD` | Mot de passe SQL (développement uniquement) | `app`                                                            |
 | `DB_NAME`     | Nom de la base SQL                          | `express_app`                                                    |
+
+## Outils optionnels
+
+Si le projet a été généré avec `--tools`, les outils suivants peuvent être présents :
+
+- `eslint-prettier` : `npm run lint` vérifie le code avec ESLint (flat config) et
+  `npm run format:check` vérifie le formatage Prettier ;
+- `upload` : route `POST /api/upload` avec Multer (stockage mémoire, limite de 5 Mo,
+  filtre de types activé) et erreurs JSON `400` (type refusé ou fichier absent) ou `413`
+  (fichier trop volumineux) ;
+- `mail` : service `src/services/mailService.js` et route `POST /api/mail/example` ; les
+  tests utilisent un transport injecté, sans serveur SMTP réel ;
+- `swagger` : `/api-docs` documente exactement les routes `/api` montées dans
+  l'application, y compris celles ajoutées par `upload` et `mail` ;
+- `pm2` : `ecosystem.config.cjs` lit `.env` et lance `src/server.js` ; utilisez
+  `npm run pm2:start`, `npm run pm2:stop` et `npm run pm2:delete` ;
+- `docker` : `Dockerfile` (image `node:22-alpine`, utilisateur non-root `node`) et
+  `.dockerignore` ; le fichier `.env` n'est pas copié dans l'image, passez les variables
+  à l'exécution (`docker run --env-file .env ...`) ;
+- `ci` : `.github/workflows/ci.yml` exécute `npm ci`, `npm run lint` (si ESLint est
+  configuré) et `npm test` sous Node.js 22.
+
+Variables ajoutées par la feature `mail` :
+
+| Variable        | Description                    | Valeur par défaut      |
+| --------------- | ------------------------------ | ---------------------- |
+| `SMTP_HOST`     | Hôte du serveur SMTP           | `localhost`            |
+| `SMTP_PORT`     | Port SMTP                      | `1025`                 |
+| `SMTP_SECURE`   | Connexion TLS (`true`/`false`) | `false`                |
+| `SMTP_USER`     | Utilisateur SMTP (optionnel)   | vide                   |
+| `SMTP_PASSWORD` | Mot de passe SMTP (optionnel)  | vide                   |
+| `MAIL_FROM`     | Expéditeur par défaut          | `no-reply@example.com` |
 
 ## Personnalisation
 
