@@ -113,3 +113,7 @@ async function assertUsersCrudWithValidator(validatorId, dependencyName, depende
 test("la feature zod ajoute une validation fonctionnelle sur les routes users", async () => {
   await assertUsersCrudWithValidator("zod", "zod", "^4.6.7");
 });
+
+test("la feature express-validator ajoute une validation fonctionnelle sur les routes users", async () => {
+  await assertUsersCrudWithValidator("express-validator", "express-validator", "^7.3.2");
+});
