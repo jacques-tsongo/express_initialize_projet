@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import supertest from "supertest";
 
 process.env.NODE_ENV = "test";
@@ -7,11 +8,12 @@ process.env.NODE_ENV = "test";
 const { default: app } = await import("../src/app.js");
 const request = supertest(app);
 
+const runId = randomUUID().slice(0, 8);
 let sequence = 0;
 
 function uniqueEmail(prefix = "user") {
   sequence += 1;
-  return `${prefix}.${sequence}@example.com`;
+  return `${prefix}.${runId}.${sequence}@example.com`;
 }
 
 async function createUser(overrides = {}) {
@@ -40,18 +42,19 @@ test("GET /api/users renvoie la liste des utilisateurs", async () => {
 });
 
 test("GET /api/users filtre par recherche et par rôle", async () => {
+  const searchToken = `recherche${runId}`;
   const admin = await createUser({
-    name: "Zoe Admin",
+    name: `Zoe Admin ${searchToken}`,
     email: uniqueEmail("zoe.recherche"),
     role: "admin",
   });
   const member = await createUser({
-    name: "Zoe Membre",
+    name: `Zoe Membre ${searchToken}`,
     email: uniqueEmail("zoe.recherche"),
     role: "user",
   });
 
-  const searchResponse = await request.get("/api/users").query({ search: "zoe" });
+  const searchResponse = await request.get("/api/users").query({ search: searchToken });
   assert.equal(searchResponse.status, 200);
   const searchIds = searchResponse.body.data.map((user) => user.id);
   assert.ok(searchIds.includes(admin.id));
@@ -59,7 +62,7 @@ test("GET /api/users filtre par recherche et par rôle", async () => {
 
   const filterResponse = await request
     .get("/api/users")
-    .query({ search: "zoe", role: "admin" });
+    .query({ search: searchToken, role: "admin" });
   assert.equal(filterResponse.status, 200);
   assert.deepEqual(
     filterResponse.body.data.map((user) => user.id),
