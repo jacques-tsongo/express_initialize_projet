@@ -31,6 +31,14 @@ test("le template api génère une API seule fonctionnelle", async () => {
     assert.equal(pkg.name, "api-projet");
     assert.equal(pkg.dependencies.ejs, undefined);
     assert.equal(pkg.dependencies.express, "^5.1.0");
+    assert.equal(pkg.dependencies.helmet, "^9.0.0");
+    assert.equal(pkg.dependencies.cors, "^2.8.6");
+    assert.equal(pkg.dependencies["express-rate-limit"], "^8.7.6");
+    assert.equal(pkg.dependencies.pino, "^10.4.0");
+    assert.equal(pkg.dependencies["pino-http"], "^11.0.0");
+    assert.equal(pkg.scripts.test, "node --test");
+    assert.equal(pkg.devDependencies.supertest, "^7.3.2");
+    assert.equal(pkg.devDependencies.nodemon, undefined);
 
     assert.equal(fs.existsSync(path.join(targetDir, "src", "views")), false);
     assert.equal(fs.existsSync(path.join(targetDir, "public")), false);
@@ -39,6 +47,9 @@ test("le template api génère une API seule fonctionnelle", async () => {
       fs.existsSync(path.join(targetDir, "src", "controllers", "HomeController.js")),
       false
     );
+    assert.equal(fs.existsSync(path.join(targetDir, "test", "web.test.js")), false);
+    assert.ok(fs.existsSync(path.join(targetDir, "test", "api.test.js")));
+    assert.ok(fs.existsSync(path.join(targetDir, "test", "env.test.js")));
 
     const appContent = fs.readFileSync(path.join(targetDir, "src", "app.js"), "utf-8");
     assert.doesNotMatch(appContent, /webRoutes|view engine|express\.static|@inject:/);

@@ -451,7 +451,8 @@ function applyApiTemplate(files) {
       rel.startsWith("public/") ||
       rel.startsWith("src/views/") ||
       rel === "src/routes/web.js" ||
-      rel === "src/controllers/HomeController.js";
+      rel === "src/controllers/HomeController.js" ||
+      rel === "test/web.test.js";
     if (isWebFile) {
       files.delete(rel);
     }

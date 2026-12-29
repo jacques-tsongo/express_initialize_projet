@@ -36,6 +36,50 @@ test("generateProject génère un projet dans un dossier temporaire", async () =
   }
 });
 
+test("le socle généré contient la sécurité, les journaux et les tests", async () => {
+  const base = makeTempDir();
+  try {
+    const targetDir = path.join(base, "mon-projet");
+    await generateProject({
+      projectName: "mon-projet",
+      packageName: "mon-projet",
+      targetDir,
+    });
+
+    assert.ok(fs.existsSync(path.join(targetDir, "src", "config", "env.js")));
+    assert.ok(fs.existsSync(path.join(targetDir, "src", "config", "logger.js")));
+    assert.ok(fs.existsSync(path.join(targetDir, "test", "api.test.js")));
+    assert.ok(fs.existsSync(path.join(targetDir, "test", "web.test.js")));
+    assert.ok(fs.existsSync(path.join(targetDir, "test", "env.test.js")));
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(targetDir, "package.json"), "utf-8"));
+    assert.equal(pkg.scripts.test, "node --test");
+    assert.equal(pkg.scripts.dev, "node --watch src/server.js");
+    assert.equal(pkg.devDependencies.nodemon, undefined);
+    assert.equal(pkg.devDependencies["pino-pretty"], "^13.2.0");
+    assert.equal(pkg.devDependencies.supertest, "^7.3.2");
+    assert.equal(pkg.dependencies.helmet, "^9.0.0");
+    assert.equal(pkg.dependencies.cors, "^2.8.6");
+    assert.equal(pkg.dependencies["express-rate-limit"], "^8.7.6");
+    assert.equal(pkg.dependencies.pino, "^10.4.0");
+    assert.equal(pkg.dependencies["pino-http"], "^11.0.0");
+
+    const envExample = fs.readFileSync(path.join(targetDir, ".env.example"), "utf-8");
+    assert.match(
+      envExample,
+      /^CORS_ORIGINS=http:\/\/localhost:3000,http:\/\/127\.0\.0\.1:3000$/m
+    );
+    assert.equal(envExample, fs.readFileSync(path.join(targetDir, ".env"), "utf-8"));
+
+    const serverContent = fs.readFileSync(path.join(targetDir, "src", "server.js"), "utf-8");
+    assert.match(serverContent, /process\.on\("SIGINT"/);
+    assert.match(serverContent, /process\.on\("SIGTERM"/);
+    assert.match(serverContent, /server\.close\(/);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
 test("generateProject refuse d'écraser un dossier non vide", async () => {
   const base = makeTempDir();
   try {
