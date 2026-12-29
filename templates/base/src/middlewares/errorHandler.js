@@ -10,7 +10,7 @@ export function errorHandler(err, req, res, next) {
         ? err.status
         : 500;
 
-  const isApiRoute = req.originalUrl.startsWith("/api");
+  const isApiRoute = req.originalUrl.startsWith("/api") || !req.app.get("view engine");
   const isProduction = process.env.NODE_ENV === "production";
 
   console.error(

@@ -1,5 +1,5 @@
 export function notFoundHandler(req, res, next) {
-  const isApiRoute = req.originalUrl.startsWith("/api");
+  const isApiRoute = req.originalUrl.startsWith("/api") || !req.app.get("view engine");
 
   if (isApiRoute) {
     return res.status(404).json({

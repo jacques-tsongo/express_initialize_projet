@@ -9,6 +9,7 @@ const TEMPLATES_DIR = path.resolve(__dirname, "..", "templates");
 const MARKER_REGEX = /^([ \t]*)\/\/[ \t]*@inject:([A-Za-z0-9_-]+)[ \t]*$/;
 const JS_FILE_REGEX = /\.(?:js|mjs|cjs)$/i;
 const ENV_KEY_REGEX = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const VALID_TEMPLATES = new Set(["web", "api"]);
 
 export function getTemplateDir(templateName = "base") {
   return path.resolve(TEMPLATES_DIR, templateName);
@@ -395,7 +396,74 @@ function formatOwner(owner) {
   return "le socle";
 }
 
-function composeProject({ projectName, packageName, targetDir, baseDir, features }) {
+function collapseBlankLines(lines) {
+  const result = [];
+  for (const line of lines) {
+    if (line.trim() === "" && result.length > 0 && result[result.length - 1].trim() === "") {
+      continue;
+    }
+    result.push(line);
+  }
+  return result;
+}
+
+function transformApiApp(content) {
+  const eol = content.includes("\r\n") ? "\r\n" : "\n";
+  const alwaysRemoved = new Set([
+    'import webRoutes from "./routes/web.js";',
+    'app.set("view engine", "ejs");',
+    'app.set("views", path.join(__dirname, "views"));',
+    'app.use(express.static(path.join(__dirname, "..", "public")));',
+    'app.use("/", webRoutes);',
+  ]);
+  const pathSetup = new Set([
+    'import path from "node:path";',
+    'import { fileURLToPath } from "node:url";',
+    "const __filename = fileURLToPath(import.meta.url);",
+    "const __dirname = path.dirname(__filename);",
+  ]);
+
+  let lines = content.split(eol).filter((line) => !alwaysRemoved.has(line.trim()));
+  const nonSetupLines = lines.filter((line) => !pathSetup.has(line.trim()));
+  const usesDirname = nonSetupLines.some((line) => /\b(?:__dirname|__filename)\b/.test(line));
+  const usesPath = nonSetupLines.some((line) => /\bpath\./.test(line));
+
+  lines = lines.filter((line) => {
+    const trimmed = line.trim();
+    if (!pathSetup.has(trimmed)) {
+      return true;
+    }
+    if (trimmed === 'import path from "node:path";') {
+      return usesPath || usesDirname;
+    }
+    return usesDirname;
+  });
+
+  return collapseBlankLines(lines).join(eol);
+}
+
+function applyApiTemplate(files) {
+  for (const [rel, entry] of files.entries()) {
+    if (entry.owner.type !== "base") {
+      continue;
+    }
+    const isWebFile =
+      rel.startsWith("public/") ||
+      rel.startsWith("src/views/") ||
+      rel === "src/routes/web.js" ||
+      rel === "src/controllers/HomeController.js";
+    if (isWebFile) {
+      files.delete(rel);
+    }
+  }
+
+  const appEntry = files.get("src/app.js");
+  if (appEntry) {
+    appEntry.data = Buffer.from(transformApiApp(appEntry.data.toString("utf-8")), "utf-8");
+  }
+}
+
+function composeProject({ projectName, packageName, targetDir, baseDir, features, template }) {
   if (!fs.existsSync(baseDir)) {
     throw new Error(`Template introuvable: ${baseDir}`);
   }
@@ -464,6 +532,9 @@ function composeProject({ projectName, packageName, targetDir, baseDir, features
   }
 
   applyInjections(files, markers, features);
+  if (template === "api") {
+    applyApiTemplate(files);
+  }
 
   const dependencies = { ...(pkg.dependencies ?? {}) };
   const devDependencies = { ...(pkg.devDependencies ?? {}) };
@@ -472,6 +543,9 @@ function composeProject({ projectName, packageName, targetDir, baseDir, features
     mergeMap(dependencies, feature.dependencies, "dépendance", feature.id);
     mergeMap(devDependencies, feature.devDependencies, "devDependency", feature.id);
     mergeMap(scripts, feature.scripts, "script", feature.id);
+  }
+  if (template === "api") {
+    delete dependencies.ejs;
   }
 
   pkg.name = packageName;
@@ -511,7 +585,11 @@ export async function generateProject({
   templateDir,
   featuresDir = getFeaturesDir(),
   features = [],
+  template = "web",
 }) {
+  if (!VALID_TEMPLATES.has(template)) {
+    throw new Error(`Template inconnu : "${template}". Valeurs acceptées : web, api.`);
+  }
   const baseDir = templateDir ?? getTemplateDir(templateName);
 
   const existed = fs.existsSync(targetDir);
@@ -533,6 +611,7 @@ export async function generateProject({
     targetDir,
     baseDir,
     features: resolvedFeatures,
+    template,
   });
 
   fs.mkdirSync(targetDir, { recursive: true });
@@ -557,6 +636,7 @@ export async function generateProject({
     targetDir,
     projectName,
     packageName,
+    template,
     features: resolvedFeatures.map((feature) => feature.id),
   };
 }
