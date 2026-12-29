@@ -1,6 +1,7 @@
 # AGENTS.md : create-new-project-express
 
 ## Le projet
+Nom du paquet : create-new-project-express, à ne pas modifier.
 Commande npm (`npm create new-project-express <nom>`) qui génère un projet Express 5 complet.
 Point de départ : `bin/index.js`, `src/{cli,generator,validator}.js`, `templates/base/`, `templates/features/`.
 

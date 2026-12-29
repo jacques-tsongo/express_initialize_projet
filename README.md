@@ -1,4 +1,4 @@
-# create-express-ejs-generate
+# create-new-project-express
 
 Générateur npm pour créer rapidement une application **Node.js + Express.js + EJS** avec une architecture MVC simple, prête à l'emploi.
 
@@ -6,7 +6,7 @@ Générateur npm pour créer rapidement une application **Node.js + Express.js +
 
 Créer un nouveau projet Express demande souvent de répéter les mêmes étapes : initialiser le serveur, configurer EJS, organiser les routes, préparer les middlewares, ajouter les fichiers statiques, etc.
 
-`create-express-ejs-generate` automatise cette mise en place avec une seule commande, tout en conservant **Express.js natif** et une structure claire inspirée des conventions MVC.
+`create-new-project-express` automatise cette mise en place avec une seule commande, tout en conservant **Express.js natif** et une structure claire inspirée des conventions MVC.
 
 ## Prérequis
 
@@ -18,13 +18,13 @@ Créer un nouveau projet Express demande souvent de répéter les mêmes étapes
 ### Avec npm create
 
 ```bash
-npm create express-ejs-generate mon-projet
+npm create new-project-express mon-projet
 ```
 
 ### Avec npx
 
 ```bash
-npx create-express-ejs-generate mon-projet
+npx create-new-project-express mon-projet
 ```
 
 ### Puis lancer le projet

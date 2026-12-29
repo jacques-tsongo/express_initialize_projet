@@ -8,11 +8,11 @@ const KNOWN_FLAGS = new Set(["-h", "--help", "-v", "--version"]);
 
 function printHelp() {
   console.log(`
-create-express-ejs-generate - Générateur de projet Express + EJS
+create-new-project-express - Générateur de projet Express + EJS
 
 Usage:
-  npm create express-ejs-generate <nom-du-projet>
-  npx create-express-ejs-generate <nom-du-projet>
+  npm create new-project-express <nom-du-projet>
+  npx create-new-project-express <nom-du-projet>
 
 Options:
   -h, --help       Affiche cette aide
