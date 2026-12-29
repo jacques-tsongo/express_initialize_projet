@@ -21,8 +21,9 @@ npm test
 npm run dev
 ```
 
-Le projet généré contient ses propres tests (`test/env.test.js`, `test/api.test.js`
-et `test/web.test.js` pour le template web).
+Le projet généré contient ses propres tests (`test/env.test.js`, `test/api.test.js`,
+`test/users.test.js` et `test/web.test.js` pour le template web). Avec une feature de
+validation, il ajoute `test/userValidation.test.js`.
 
 ## Tests automatisés
 
@@ -40,8 +41,13 @@ Les tests couvrent :
 - les en-têtes de sécurité (helmet/CSP), CORS, la limitation de requêtes sur `/api`
   et les journaux `pino` ;
 - l'arrêt propre du serveur sur `SIGINT` et `SIGTERM` ;
+- le CRUD users en couches, y compris les cas d'erreur `400`, `404` et `409` ;
+- les features de validation `zod` et `express-validator` sur toutes les routes users,
+  cas d'erreur compris, ainsi que leurs tests unitaires ;
 - le fonctionnement des routes du projet généré (après installation des dépendances) ;
-- les tests du projet généré (`test/env.test.js`, `test/api.test.js`, `test/web.test.js`) ;
+- les tests du projet généré (`test/env.test.js`, `test/api.test.js`,
+  `test/users.test.js`, `test/web.test.js`, et `test/userValidation.test.js` avec une
+  feature de validation) ;
 - la présence du template dans le package (`npm pack --dry-run`).
 
 ## Vérification du package

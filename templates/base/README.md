@@ -64,7 +64,14 @@ CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 │   │   ├── web.js
 │   │   └── api.js
 │   ├── controllers/
-│   │   └── HomeController.js
+│   │   ├── HomeController.js
+│   │   └── UserController.js
+│   ├── services/
+│   │   └── UserService.js
+│   ├── repositories/
+│   │   └── UserRepository.js
+│   ├── errors/
+│   │   └── HttpError.js
 │   ├── models/
 │   │   └── README.md
 │   ├── middlewares/
@@ -78,6 +85,7 @@ CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 ├── test/
 │   ├── api.test.js
 │   ├── env.test.js
+│   ├── users.test.js
 │   └── web.test.js
 ├── .env
 ├── .env.example
@@ -88,11 +96,41 @@ CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 Le template `api` ne contient pas `public/`, `src/views/`, `src/routes/web.js`,
 `src/controllers/HomeController.js` ni `test/web.test.js`.
 
+Avec une feature de validation (`zod` ou `express-validator`), le projet contient aussi
+`src/middlewares/userValidation.js` et `test/userValidation.test.js`.
+
 ## Routes disponibles
 
 - `GET /` : page de présentation Node.js / Express.js.
 - `GET /home` : page d'accueil de l'application.
 - `GET /api/health` : endpoint de vérification (JSON).
+- `GET /api/users` : liste des utilisateurs (filtres `search` et `role`).
+- `GET /api/users/:id` : détail d'un utilisateur.
+- `POST /api/users` : création d'un utilisateur.
+- `PUT /api/users/:id` : modification d'un utilisateur.
+- `DELETE /api/users/:id` : suppression d'un utilisateur.
+
+## CRUD users
+
+Les utilisateurs sont stockés en mémoire par `src/repositories/UserRepository.js`.
+Le flux est : route (`src/routes/api.js`) → contrôleur (`src/controllers/UserController.js`)
+→ service (`src/services/UserService.js`) → dépôt. Les erreurs métier utilisent
+`src/errors/HttpError.js` et sont formatées par `src/middlewares/errorHandler.js`.
+
+Champs : `name` (2 à 100 caractères), `email` (valide, normalisé en minuscules),
+`role` (`user` par défaut, ou `admin`).
+
+| Cas | Statut |
+|---|---|
+| Liste / détail / création / modification | `200`, `201` avec `{ success: true, data }` |
+| Suppression | `204` sans contenu |
+| Données invalides | `400` avec `errors: [{ field, message }]` |
+| E-mail déjà utilisé | `409` |
+| Utilisateur introuvable | `404` |
+
+Si une feature de validation a été choisie, `src/middlewares/userValidation.js` valide
+les entrées au niveau des routes, place les données normalisées dans `req.validated` et
+répond `400` en cas d'erreur. Sinon, `UserService` applique sa propre validation métier.
 
 ## Personnalisation
 

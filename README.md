@@ -74,13 +74,16 @@ Ouvrez ensuite [http://localhost:3000](http://localhost:3000).
 - EJS configuré comme moteur de vues
 - Routes séparées : web (`src/routes/web.js`) et API (`src/routes/api.js`)
 - Un contrôleur initial (`src/controllers/HomeController.js`)
-- Des middlewares 404 et gestion d'erreurs
+- Des middlewares 404 et gestion d'erreurs (dont `HttpError` pour les erreurs métier)
+- Un CRUD d'utilisateurs en couches (routes → contrôleurs → services → dépôts en mémoire)
 - Des vues EJS complètes (sans layouts/partials)
 - Fichiers statiques (`public/css`, `public/js`, `public/images`)
 - Configuration centralisée et validée dans `src/config/env.js`, via `.env` / `.env.example`
 - Sécurité : `helmet` avec CSP pour Google Fonts et les ressources locales, `cors` restreint aux origines de `CORS_ORIGINS`, limitation à 100 requêtes par 15 minutes sur `/api`
 - Journaux structurés avec `pino` et `pino-http` (`pino-pretty` en développement)
 - Tests du projet généré (`node --test` + `supertest`) dans `test/`
+- Une feature de validation optionnelle : `zod` ou `express-validator`, qui ajoute
+  `src/middlewares/userValidation.js` et ses tests unitaires
 
 ## Architecture générée
 
@@ -104,7 +107,14 @@ mon-projet/
 │   │   ├── web.js
 │   │   └── api.js
 │   ├── controllers/
-│   │   └── HomeController.js
+│   │   ├── HomeController.js
+│   │   └── UserController.js
+│   ├── services/
+│   │   └── UserService.js
+│   ├── repositories/
+│   │   └── UserRepository.js
+│   ├── errors/
+│   │   └── HttpError.js
 │   ├── models/
 │   │   └── README.md
 │   ├── middlewares/
@@ -118,6 +128,7 @@ mon-projet/
 ├── test/
 │   ├── api.test.js
 │   ├── env.test.js
+│   ├── users.test.js
 │   └── web.test.js
 ├── .env
 ├── .env.example
@@ -129,6 +140,9 @@ mon-projet/
 Le template `api` retire les fichiers web (`public/`, `src/views/`,
 `src/routes/web.js`, `src/controllers/HomeController.js`, `test/web.test.js`).
 
+Avec une feature de validation, le projet contient aussi
+`src/middlewares/userValidation.js` et `test/userValidation.test.js`.
+
 ## Routes disponibles (projet généré)
 
 | Méthode | Route | Description |
@@ -136,6 +150,38 @@ Le template `api` retire les fichiers web (`public/`, `src/views/`,
 | GET | `/` | Page de présentation Node.js & Express.js |
 | GET | `/home` | Page de bienvenue |
 | GET | `/api/health` | Vérification API (JSON) |
+| GET | `/api/users` | Liste des utilisateurs (filtres `search` et `role`) |
+| GET | `/api/users/:id` | Détail d'un utilisateur |
+| POST | `/api/users` | Création d'un utilisateur |
+| PUT | `/api/users/:id` | Modification d'un utilisateur |
+| DELETE | `/api/users/:id` | Suppression d'un utilisateur |
+
+## CRUD users et validation
+
+Le CRUD est réparti en couches : `src/routes/api.js` appelle
+`src/controllers/UserController.js`, qui délègue à `src/services/UserService.js`,
+lequel passe par `src/repositories/UserRepository.js` (stockage en mémoire, sans base
+de données). Les erreurs métier passent par `src/errors/HttpError.js` et sont
+formatées par `src/middlewares/errorHandler.js`.
+
+Réponses et codes :
+
+| Cas | Statut | Réponse |
+|---|---|---|
+| Liste / détail / création / modification | `200`, `201` | `{ success: true, data }` (la liste ajoute `count`) |
+| Suppression | `204` | Corps vide |
+| Données invalides | `400` | `{ success: false, message, status: 400, errors: [{ field, message }] }` |
+| E-mail déjà utilisé | `409` | `{ success: false, message, status: 409 }` |
+| Utilisateur introuvable | `404` | `{ success: false, message, status: 404 }` |
+
+Champs acceptés : `name` (2 à 100 caractères), `email` (adresse valide, normalisée en
+minuscules), `role` (`user` par défaut, ou `admin`).
+
+La validation peut être renforcée au niveau des routes avec la feature `--validator` :
+`zod` ou `express-validator` (mutuellement exclusifs). Le middleware généré
+`src/middlewares/userValidation.js` valide le corps et les paramètres de requête, expose
+les données normalisées dans `req.validated` et répond `400` avec le détail des champs
+invalides. Sans feature, le service conserve sa validation métier.
 
 ## Configuration du projet généré
 
@@ -159,6 +205,7 @@ Une variable invalide empêche le démarrage avec un message clair.
 - [express-rate-limit](https://github.com/express-rate-limit/express-rate-limit)
 - [pino](https://getpino.io/) et [pino-http](https://github.com/pinojs/pino-http) (avec [pino-pretty](https://github.com/pinojs/pino-pretty) en développement)
 - [supertest](https://github.com/ladjs/supertest) (tests)
+- [Zod](https://zod.dev/) ou [express-validator](https://express-validator.github.io/) (feature de validation optionnelle)
 - CSS vanilla
 
 Aucune base de données n'est imposée.
