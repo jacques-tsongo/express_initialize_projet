@@ -3,6 +3,8 @@ import { userRepository } from "../repositories/UserRepository.js";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ROLES = new Set(["user", "admin"]);
+const EMAIL_CONFLICT_MESSAGE = "Un utilisateur avec cette adresse e-mail existe déjà.";
+const USER_NOT_FOUND_MESSAGE = "Utilisateur introuvable.";
 
 function normalizeRole(value) {
   if (value === undefined || value === null || value === "") {
@@ -35,44 +37,66 @@ function validateUserInput(payload) {
   return { name, email, role };
 }
 
-function assertEmailAvailable(email, ignoredId) {
-  const existing = userRepository.findByEmail(email);
+function isUniqueViolation(error) {
+  return error?.code === "23505" || error?.code === "ER_DUP_ENTRY";
+}
+
+async function assertEmailAvailable(email, ignoredId) {
+  const existing = await userRepository.findByEmail(email);
   if (existing && existing.id !== ignoredId) {
-    throw new HttpError(409, "Un utilisateur avec cette adresse e-mail existe déjà.");
+    throw new HttpError(409, EMAIL_CONFLICT_MESSAGE);
   }
 }
 
 export class UserService {
-  static list({ search = "", role } = {}) {
+  static async list({ search = "", role } = {}) {
     return userRepository.findAll({ search, role });
   }
 
-  static getById(id) {
-    const user = userRepository.findById(id);
+  static async getById(id) {
+    const user = await userRepository.findById(id);
     if (!user) {
-      throw new HttpError(404, "Utilisateur introuvable.");
+      throw new HttpError(404, USER_NOT_FOUND_MESSAGE);
     }
     return user;
   }
 
-  static create(payload) {
+  static async create(payload) {
     const data = validateUserInput(payload);
-    assertEmailAvailable(data.email);
-    return userRepository.create(data);
+    await assertEmailAvailable(data.email);
+    try {
+      return await userRepository.create(data);
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new HttpError(409, EMAIL_CONFLICT_MESSAGE);
+      }
+      throw error;
+    }
   }
 
-  static update(id, payload) {
-    if (!userRepository.findById(id)) {
-      throw new HttpError(404, "Utilisateur introuvable.");
+  static async update(id, payload) {
+    if (!(await userRepository.findById(id))) {
+      throw new HttpError(404, USER_NOT_FOUND_MESSAGE);
     }
     const data = validateUserInput(payload);
-    assertEmailAvailable(data.email, id);
-    return userRepository.update(id, data);
+    await assertEmailAvailable(data.email, id);
+    try {
+      const updated = await userRepository.update(id, data);
+      if (!updated) {
+        throw new HttpError(404, USER_NOT_FOUND_MESSAGE);
+      }
+      return updated;
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new HttpError(409, EMAIL_CONFLICT_MESSAGE);
+      }
+      throw error;
+    }
   }
 
-  static remove(id) {
-    if (!userRepository.delete(id)) {
-      throw new HttpError(404, "Utilisateur introuvable.");
+  static async remove(id) {
+    if (!(await userRepository.delete(id))) {
+      throw new HttpError(404, USER_NOT_FOUND_MESSAGE);
     }
   }
 }
