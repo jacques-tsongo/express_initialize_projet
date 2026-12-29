@@ -162,3 +162,96 @@ test("la feature upload ajoute une route Multer limitée et filtrée avec erreur
     fs.rmSync(base, { recursive: true, force: true });
   }
 });
+
+test("la feature mail ajoute le service Nodemailer et un exemple d'envoi testable", async () => {
+  const { base, targetDir, result } = await generateToolProject(["mail"]);
+  try {
+    assert.deepEqual(result.features, ["mail"]);
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(targetDir, "package.json"), "utf-8"));
+    assert.equal(pkg.dependencies.nodemailer, "^11.4.1");
+
+    const envExample = fs.readFileSync(path.join(targetDir, ".env.example"), "utf-8");
+    assert.match(envExample, /^SMTP_HOST=localhost$/m);
+    assert.match(envExample, /^SMTP_PORT=1025$/m);
+    assert.match(envExample, /^SMTP_SECURE=false$/m);
+    assert.match(envExample, /^MAIL_FROM=no-reply@example\.com$/m);
+    assert.equal(envExample, fs.readFileSync(path.join(targetDir, ".env"), "utf-8"));
+
+    const appContent = fs.readFileSync(path.join(targetDir, "src", "app.js"), "utf-8");
+    assert.doesNotMatch(appContent, /@inject:/);
+    assert.match(appContent, /import mailRoutes from "\.\/routes\/mail\.js";/);
+    assert.match(appContent, /app\.use\("\/api", mailRoutes\);/);
+
+    const serviceContent = fs.readFileSync(
+      path.join(targetDir, "src", "services", "mailService.js"),
+      "utf-8"
+    );
+    assert.match(serviceContent, /nodemailer\.createTransport\(/);
+    assert.match(serviceContent, /export function createMailService\(/);
+    assert.match(serviceContent, /export function getMailConfig\(/);
+    assert.ok(fs.existsSync(path.join(targetDir, "src", "routes", "mail.js")));
+    assert.ok(fs.existsSync(path.join(targetDir, "test", "mail.test.js")));
+
+    const serviceUrl = pathToFileURL(
+      path.join(targetDir, "src", "services", "mailService.js")
+    ).href;
+    const { createMailService, getMailConfig } = await import(serviceUrl);
+    const config = getMailConfig({});
+    assert.equal(config.host, "localhost");
+    assert.equal(config.port, 1025);
+    assert.equal(config.secure, false);
+
+    const sentMessages = [];
+    const fakeTransport = {
+      async sendMail(message) {
+        sentMessages.push(message);
+        return { messageId: "test-id", accepted: [message.to], rejected: [], response: "250 OK" };
+      },
+    };
+    const service = createMailService({
+      transport: fakeTransport,
+      config: { from: "Mon Application <no-reply@example.com>" },
+    });
+    const sent = await service.sendMail({
+      to: "alice@example.com",
+      subject: "Bienvenue",
+      text: "Bonjour Alice",
+    });
+    assert.equal(sent.messageId, "test-id");
+    assert.deepEqual(sent.accepted, ["alice@example.com"]);
+    assert.deepEqual(sentMessages[0], {
+      from: "Mon Application <no-reply@example.com>",
+      to: "alice@example.com",
+      subject: "Bienvenue",
+      text: "Bonjour Alice",
+    });
+
+    const appUrl = pathToFileURL(path.join(targetDir, "src", "app.js")).href;
+    const { default: app } = await import(appUrl);
+    app.set("mailService", service);
+    const request = supertest(app);
+
+    const response = await request
+      .post("/api/mail/example")
+      .send({ to: "bob@example.com", subject: "Exemple", text: "Contenu" });
+    assert.equal(response.status, 200);
+    assert.equal(response.body.success, true);
+    assert.equal(response.body.data.messageId, "test-id");
+    assert.equal(sentMessages[1].to, "bob@example.com");
+
+    const invalid = await request.post("/api/mail/example").send({ to: "bob@example.com" });
+    assert.equal(invalid.status, 400);
+    assert.equal(invalid.body.success, false);
+
+    const generatedTest = spawnSync(process.execPath, ["--test", "test/mail.test.js"], {
+      cwd: targetDir,
+      encoding: "utf-8",
+      timeout: 60000,
+      env: { ...process.env, NODE_ENV: "test" },
+    });
+    assert.equal(generatedTest.status, 0, `${generatedTest.stdout}\n${generatedTest.stderr}`);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
