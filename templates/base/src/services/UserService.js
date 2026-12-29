@@ -38,7 +38,13 @@ function validateUserInput(payload) {
 }
 
 function isUniqueViolation(error) {
-  return error?.code === "23505" || error?.code === "ER_DUP_ENTRY" || error?.code === 11000;
+  const code = error?.code ?? error?.original?.code;
+  return (
+    code === "23505" ||
+    code === "ER_DUP_ENTRY" ||
+    code === 11000 ||
+    error?.name === "SequelizeUniqueConstraintError"
+  );
 }
 
 async function assertEmailAvailable(email, ignoredId) {

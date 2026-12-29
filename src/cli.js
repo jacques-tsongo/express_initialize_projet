@@ -29,6 +29,7 @@ const CLI_OPTIONS = {
   yes: { type: "boolean", short: "y" },
   template: { type: "string" },
   db: { type: "string" },
+  dialect: { type: "string" },
   validator: { type: "string" },
   tools: { type: "string" },
   pm: { type: "string" },
@@ -50,6 +51,7 @@ Options:
   -y, --yes                  Utilise les valeurs par défaut sans poser de question
       --template <web|api>   Type de projet : web (EJS) ou api (API seule)
       --db <x>               Feature de base de données (none pour aucune)
+      --dialect <x>          Dialecte Sequelize : postgres ou mysql (défaut : postgres)
       --validator <x>        Feature de validation (none pour aucune)
       --tools <a,b>          Features d'outils à ajouter, séparées par des virgules
       --no-install           N'installe pas les dépendances
@@ -426,6 +428,42 @@ export async function run(argv) {
     }
   }
 
+  const featureOptions = {};
+  const selectedDbFeature = dbId ? registry.get(dbId) : null;
+  const dialectOption = selectedDbFeature?.option;
+  if (values.dialect !== undefined && !dialectOption) {
+    throw new Error("Option --dialect utilisable uniquement avec --db sequelize.");
+  }
+  if (dialectOption) {
+    const allowedValues = dialectOption.choices.map((choice) => choice.value);
+    let dialect = values.dialect;
+    if (dialect !== undefined) {
+      if (!allowedValues.includes(dialect)) {
+        throw new Error(
+          `Option --dialect invalide : "${dialect}". Valeurs acceptées : ${allowedValues.join(", ")}.`
+        );
+      }
+    } else if (!values.yes) {
+      const answer = await ask(
+        select({
+          message: dialectOption.question,
+          options: dialectOption.choices.map((choice) => ({
+            value: choice.value,
+            label: choice.label,
+          })),
+          initialValue: dialectOption.defaultValue,
+        })
+      );
+      if (answer.cancelled) {
+        return;
+      }
+      dialect = answer.value;
+    } else {
+      dialect = dialectOption.defaultValue;
+    }
+    featureOptions[selectedDbFeature.id] = { [dialectOption.key]: dialect };
+  }
+
   const pm = pmOption ?? detectPackageManager();
   const relative = path.relative(process.cwd(), targetDir) || ".";
 
@@ -438,6 +476,7 @@ export async function run(argv) {
       targetDir,
       template,
       features: selectedFeatures,
+      featureOptions,
     });
   } catch (error) {
     generationSpinner.error("Échec de la génération du projet.");

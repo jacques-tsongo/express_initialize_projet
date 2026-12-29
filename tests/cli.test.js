@@ -109,6 +109,7 @@ test("le CLI affiche l'aide avec toutes les options", () => {
     "--yes",
     "--template",
     "--db",
+    "--dialect",
     "--validator",
     "--tools",
     "--no-install",
@@ -183,6 +184,101 @@ test("le CLI initialise un dépôt Git par défaut", () => {
   } finally {
     fs.rmSync(cwd, { recursive: true, force: true });
   }
+});
+
+test("le CLI génère un projet Sequelize avec le dialecte postgres par défaut", () => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "cli-test-"));
+  try {
+    const result = runCliIn(cwd, [
+      "sequelize-projet",
+      "--yes",
+      "--no-install",
+      "--no-git",
+      "--db",
+      "sequelize",
+    ]);
+    assert.equal(result.status, 0, result.stderr);
+    const targetDir = path.join(cwd, "sequelize-projet");
+    const pkg = JSON.parse(fs.readFileSync(path.join(targetDir, "package.json"), "utf-8"));
+    assert.equal(pkg.dependencies.sequelize, "^6.37.8");
+    assert.equal(pkg.dependencies.umzug, "^3.8.3");
+    assert.equal(pkg.dependencies.pg, "^8.23.1");
+    assert.equal(pkg.dependencies.mysql2, undefined);
+    assert.match(
+      fs.readFileSync(path.join(targetDir, "src", "config", "dialect.js"), "utf-8"),
+      /export const dialect = "postgres";/
+    );
+    assert.match(
+      fs.readFileSync(path.join(targetDir, "docker-compose.yml"), "utf-8"),
+      /image: postgres:17-alpine/
+    );
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test("le CLI génère un projet Sequelize avec --dialect mysql", () => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "cli-test-"));
+  try {
+    const result = runCliIn(cwd, [
+      "sequelize-projet",
+      "--yes",
+      "--no-install",
+      "--no-git",
+      "--db",
+      "sequelize",
+      "--dialect",
+      "mysql",
+    ]);
+    assert.equal(result.status, 0, result.stderr);
+    const targetDir = path.join(cwd, "sequelize-projet");
+    const pkg = JSON.parse(fs.readFileSync(path.join(targetDir, "package.json"), "utf-8"));
+    assert.equal(pkg.dependencies.sequelize, "^6.37.8");
+    assert.equal(pkg.dependencies.umzug, "^3.8.3");
+    assert.equal(pkg.dependencies.mysql2, "^3.27.0");
+    assert.equal(pkg.dependencies.pg, undefined);
+    assert.match(
+      fs.readFileSync(path.join(targetDir, "src", "config", "dialect.js"), "utf-8"),
+      /export const dialect = "mysql";/
+    );
+    assert.match(
+      fs.readFileSync(path.join(targetDir, "docker-compose.yml"), "utf-8"),
+      /image: mysql:8.4/
+    );
+    assert.match(
+      fs.readFileSync(path.join(targetDir, ".env"), "utf-8"),
+      /^DB_PORT=3306$/m
+    );
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test("le CLI refuse un dialecte invalide ou sans Sequelize", () => {
+  const invalid = runCli([
+    "mon-projet",
+    "--yes",
+    "--no-install",
+    "--no-git",
+    "--db",
+    "sequelize",
+    "--dialect",
+    "oracle",
+  ]);
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stderr, /--dialect invalide/);
+  assert.match(invalid.stderr, /postgres, mysql/);
+
+  const withoutSequelize = runCli([
+    "mon-projet",
+    "--yes",
+    "--no-install",
+    "--no-git",
+    "--dialect",
+    "mysql",
+  ]);
+  assert.equal(withoutSequelize.status, 1);
+  assert.match(withoutSequelize.stderr, /--dialect utilisable uniquement avec --db sequelize/);
 });
 
 test("le CLI garde le projet et explique la commande si l'installation échoue", () => {
