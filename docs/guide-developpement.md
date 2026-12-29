@@ -44,11 +44,32 @@ Les tests couvrent :
 - le CRUD users en couches, y compris les cas d'erreur `400`, `404` et `409` ;
 - les features de validation `zod` et `express-validator` sur toutes les routes users,
   cas d'erreur compris, ainsi que leurs tests unitaires ;
+- les features de bases de données SQL `postgres` et `mysql` : dépendances, scripts
+  `db:migrate` et `db:seed`, variables `DB_*`, `docker-compose.yml`, parité d'interface
+  des repositories, conflits entre features et échec de connexion clair avant
+  `app.listen` (code de sortie `1`) ;
 - le fonctionnement des routes du projet généré (après installation des dépendances) ;
 - les tests du projet généré (`test/env.test.js`, `test/api.test.js`,
   `test/users.test.js`, `test/web.test.js`, et `test/userValidation.test.js` avec une
   feature de validation) ;
 - la présence du template dans le package (`npm pack --dry-run`).
+
+## Validation d'un projet avec base SQL
+
+```bash
+node bin/index.js mon-projet-sql --yes --no-install --no-git --db postgres
+cd mon-projet-sql
+docker compose up -d
+npm install
+npm run db:migrate
+npm run db:seed
+npm test
+npm run dev
+```
+
+Refaire `npm run db:seed` puis vérifier qu'il n'y a aucun doublon, et tester le CRUD
+complet (`GET/POST/PUT/DELETE /api/users`). Sans Docker, utilisez une base PostgreSQL ou
+MySQL locale et adaptez `DB_*` dans `.env`.
 
 ## Vérification du package
 

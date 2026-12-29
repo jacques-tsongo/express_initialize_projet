@@ -69,7 +69,8 @@ CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 │   ├── services/
 │   │   └── UserService.js
 │   ├── repositories/
-│   │   └── UserRepository.js
+│   │   ├── UserRepository.js
+│   │   └── InMemoryUserRepository.js
 │   ├── errors/
 │   │   └── HttpError.js
 │   ├── models/
@@ -99,6 +100,10 @@ Le template `api` ne contient pas `public/`, `src/views/`, `src/routes/web.js`,
 Avec une feature de validation (`zod` ou `express-validator`), le projet contient aussi
 `src/middlewares/userValidation.js` et `test/userValidation.test.js`.
 
+Avec une feature de base de données SQL (`postgres` ou `mysql`), le projet contient aussi
+`docker-compose.yml`, `src/config/database.js`, `src/repositories/SqlUserRepository.js`,
+`src/db/migrate.js` et `src/db/seed.js`.
+
 ## Routes disponibles
 
 - `GET /` : page de présentation Node.js / Express.js.
@@ -112,9 +117,10 @@ Avec une feature de validation (`zod` ou `express-validator`), le projet contien
 
 ## CRUD users
 
-Les utilisateurs sont stockés en mémoire par `src/repositories/UserRepository.js`.
-Le flux est : route (`src/routes/api.js`) → contrôleur (`src/controllers/UserController.js`)
-→ service (`src/services/UserService.js`) → dépôt. Les erreurs métier utilisent
+Les utilisateurs sont stockés en mémoire par `src/repositories/InMemoryUserRepository.js`
+(exposé via `src/repositories/UserRepository.js`). Le flux est : route
+(`src/routes/api.js`) → contrôleur (`src/controllers/UserController.js`) → service
+(`src/services/UserService.js`) → dépôt. Les erreurs métier utilisent
 `src/errors/HttpError.js` et sont formatées par `src/middlewares/errorHandler.js`.
 
 Champs : `name` (2 à 100 caractères), `email` (valide, normalisé en minuscules),
@@ -131,6 +137,38 @@ Champs : `name` (2 à 100 caractères), `email` (valide, normalisé en minuscule
 Si une feature de validation a été choisie, `src/middlewares/userValidation.js` valide
 les entrées au niveau des routes, place les données normalisées dans `req.validated` et
 répond `400` en cas d'erreur. Sinon, `UserService` applique sa propre validation métier.
+
+## Base de données SQL (optionnel)
+
+Si le projet a été généré avec `--db postgres` ou `--db mysql`, les utilisateurs sont
+stockés en base via `src/repositories/SqlUserRepository.js` (même interface asynchrone
+que le repository en mémoire, requêtes paramétrées uniquement) et un pool de connexions
+est configuré dans `src/config/database.js`.
+
+La connexion est attendue avant `app.listen` : si la base est indisponible, le serveur
+affiche un message explicite et s'arrête avec le code de sortie `1`.
+
+```bash
+docker compose up -d
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
+
+- `npm run db:migrate` crée la table `users` (idempotent).
+- `npm run db:seed` insère deux utilisateurs de démonstration ; le script peut être
+  relancé sans créer de doublon.
+- Avec une base SQL, lancez la base et les migrations avant `npm test`.
+
+Variables ajoutées dans `.env.example` :
+
+| Variable | Description | Valeur par défaut (`postgres` / `mysql`) |
+|---|---|---|
+| `DB_HOST` | Hôte de la base | `localhost` |
+| `DB_PORT` | Port de la base | `5432` / `3306` |
+| `DB_USER` | Utilisateur | `app` |
+| `DB_PASSWORD` | Mot de passe (développement uniquement) | `app` |
+| `DB_NAME` | Nom de la base | `express_app` |
 
 ## Personnalisation
 

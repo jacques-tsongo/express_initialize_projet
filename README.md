@@ -84,6 +84,9 @@ Ouvrez ensuite [http://localhost:3000](http://localhost:3000).
 - Tests du projet généré (`node --test` + `supertest`) dans `test/`
 - Une feature de validation optionnelle : `zod` ou `express-validator`, qui ajoute
   `src/middlewares/userValidation.js` et ses tests unitaires
+- Des features de base de données SQL optionnelles : `postgres` (`pg`) ou `mysql`
+  (`mysql2`), avec pool de connexions, repository SQL, migrations, seed et
+  `docker-compose.yml`
 
 ## Architecture générée
 
@@ -112,7 +115,8 @@ mon-projet/
 │   ├── services/
 │   │   └── UserService.js
 │   ├── repositories/
-│   │   └── UserRepository.js
+│   │   ├── UserRepository.js
+│   │   └── InMemoryUserRepository.js
 │   ├── errors/
 │   │   └── HttpError.js
 │   ├── models/
@@ -143,6 +147,10 @@ Le template `api` retire les fichiers web (`public/`, `src/views/`,
 Avec une feature de validation, le projet contient aussi
 `src/middlewares/userValidation.js` et `test/userValidation.test.js`.
 
+Avec une feature de base de données SQL, le projet contient aussi `docker-compose.yml`,
+`src/config/database.js`, `src/repositories/SqlUserRepository.js`, `src/db/migrate.js`
+et `src/db/seed.js`.
+
 ## Routes disponibles (projet généré)
 
 | Méthode | Route | Description |
@@ -160,9 +168,11 @@ Avec une feature de validation, le projet contient aussi
 
 Le CRUD est réparti en couches : `src/routes/api.js` appelle
 `src/controllers/UserController.js`, qui délègue à `src/services/UserService.js`,
-lequel passe par `src/repositories/UserRepository.js` (stockage en mémoire, sans base
-de données). Les erreurs métier passent par `src/errors/HttpError.js` et sont
-formatées par `src/middlewares/errorHandler.js`.
+lequel passe par `src/repositories/UserRepository.js`. Par défaut, l'implémentation est
+en mémoire (`src/repositories/InMemoryUserRepository.js`) ; une feature SQL la remplace
+par `src/repositories/SqlUserRepository.js`, avec la même interface asynchrone. Les
+erreurs métier passent par `src/errors/HttpError.js` et sont formatées par
+`src/middlewares/errorHandler.js`.
 
 Réponses et codes :
 
@@ -182,6 +192,54 @@ La validation peut être renforcée au niveau des routes avec la feature `--vali
 `src/middlewares/userValidation.js` valide le corps et les paramètres de requête, expose
 les données normalisées dans `req.validated` et répond `400` avec le détail des champs
 invalides. Sans feature, le service conserve sa validation métier.
+
+## Bases de données SQL (features `postgres` et `mysql`)
+
+Deux features de base de données sont disponibles avec `--db` :
+
+| Feature | Pilote | Conteneur `docker-compose.yml` | Port par défaut |
+|---|---|---|---|
+| `postgres` | `pg` | `postgres:17-alpine` | `5432` |
+| `mysql` | `mysql2` | `mysql:8.4` | `3306` |
+
+`postgres`, `mysql`, `mongoose` et `sequelize` sont exclusives : une seule feature de
+base de données peut être choisie par projet.
+
+Chaque feature fournit :
+
+- un pool de connexions dans `src/config/database.js` ;
+- `src/repositories/SqlUserRepository.js`, qui implémente la même interface asynchrone
+  que `src/repositories/InMemoryUserRepository.js` et n'utilise que des requêtes
+  paramétrées (`$1`, `$2`... pour PostgreSQL, `?` pour MySQL) ;
+- les scripts `npm run db:migrate` (crée la table `users`) et `npm run db:seed`
+  (insère deux utilisateurs de démonstration, relançable sans doublon) ;
+- les variables `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` et `DB_NAME` dans
+  `.env.example` (valeurs de développement alignées sur `docker-compose.yml`) ;
+- un `docker-compose.yml` pour lancer la base localement.
+
+La connexion à la base est attendue **avant** `app.listen` : si elle échoue, le serveur
+affiche un message clair et se termine avec le code de sortie `1`.
+
+Mise en route avec Docker :
+
+```bash
+docker compose up -d
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
+
+Variables ajoutées par les features SQL :
+
+| Variable | Description | Valeur par défaut (`postgres` / `mysql`) |
+|---|---|---|
+| `DB_HOST` | Hôte de la base | `localhost` |
+| `DB_PORT` | Port de la base | `5432` / `3306` |
+| `DB_USER` | Utilisateur | `app` |
+| `DB_PASSWORD` | Mot de passe (développement uniquement) | `app` |
+| `DB_NAME` | Nom de la base | `express_app` |
+
+Un `DB_PORT` invalide produit un message de configuration explicite.
 
 ## Configuration du projet généré
 
@@ -206,6 +264,7 @@ Une variable invalide empêche le démarrage avec un message clair.
 - [pino](https://getpino.io/) et [pino-http](https://github.com/pinojs/pino-http) (avec [pino-pretty](https://github.com/pinojs/pino-pretty) en développement)
 - [supertest](https://github.com/ladjs/supertest) (tests)
 - [Zod](https://zod.dev/) ou [express-validator](https://express-validator.github.io/) (feature de validation optionnelle)
+- [pg](https://node-postgres.com/) ou [mysql2](https://github.com/sidorares/node-mysql2) (features de base de données SQL optionnelles)
 - CSS vanilla
 
 Aucune base de données n'est imposée.
