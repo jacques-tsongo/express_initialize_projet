@@ -390,3 +390,47 @@ test("la feature pm2 ajoute un ecosystem.config.cjs cohérent avec le fichier .e
     fs.rmSync(base, { recursive: true, force: true });
   }
 });
+
+test("la feature docker ajoute un Dockerfile non-root et un .dockerignore", async () => {
+  const { base, targetDir, result } = await generateToolProject(["docker"]);
+  try {
+    assert.deepEqual(result.features, ["docker"]);
+
+    const dockerfilePath = path.join(targetDir, "Dockerfile");
+    const dockerignorePath = path.join(targetDir, ".dockerignore");
+    assert.ok(fs.existsSync(dockerfilePath));
+    assert.ok(fs.existsSync(dockerignorePath));
+    assert.ok(fs.existsSync(path.join(targetDir, "test", "docker.test.js")));
+
+    const dockerfile = fs.readFileSync(dockerfilePath, "utf-8");
+    assert.match(dockerfile, /^FROM node:22-alpine$/m);
+    assert.match(dockerfile, /^WORKDIR \/app$/m);
+    assert.match(dockerfile, /^COPY --chown=node:node package\*\.json \.\/$/m);
+    assert.match(dockerfile, /npm ci --omit=dev/);
+    assert.match(dockerfile, /^COPY --chown=node:node \. \.$/m);
+    assert.match(dockerfile, /^USER node$/m);
+    assert.doesNotMatch(dockerfile, /^USER root$/m);
+    assert.match(dockerfile, /^EXPOSE 3000$/m);
+    assert.match(dockerfile, /^CMD \["node", "src\/server\.js"\]$/m);
+
+    const dockerignore = fs.readFileSync(dockerignorePath, "utf-8");
+    const ignored = dockerignore
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    for (const entry of ["node_modules/", ".git/", ".env", "npm-debug.log*", "*.log"]) {
+      assert.ok(ignored.includes(entry), `Entrée manquante : ${entry}`);
+    }
+    assert.ok(!ignored.includes(".env.example"));
+
+    const generatedTest = spawnSync(process.execPath, ["--test", "test/docker.test.js"], {
+      cwd: targetDir,
+      encoding: "utf-8",
+      timeout: 60000,
+      env: { ...process.env, NODE_ENV: "test" },
+    });
+    assert.equal(generatedTest.status, 0, `${generatedTest.stdout}\n${generatedTest.stderr}`);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
