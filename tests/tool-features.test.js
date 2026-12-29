@@ -4,7 +4,8 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import supertest from "supertest";
 import { generateProject } from "../src/generator.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -84,6 +85,79 @@ test("la feature eslint-prettier ajoute la flat config, prettier et les scripts"
     } finally {
       fs.rmSync(badFile, { force: true });
     }
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("la feature upload ajoute une route Multer limitée et filtrée avec erreurs JSON", async () => {
+  const { base, targetDir, result } = await generateToolProject(["upload"]);
+  try {
+    assert.deepEqual(result.features, ["upload"]);
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(targetDir, "package.json"), "utf-8"));
+    assert.equal(pkg.dependencies.multer, "^2.5.0");
+
+    const appContent = fs.readFileSync(path.join(targetDir, "src", "app.js"), "utf-8");
+    assert.doesNotMatch(appContent, /@inject:/);
+    assert.match(appContent, /import uploadRoutes from "\.\/routes\/upload\.js";/);
+    assert.match(appContent, /app\.use\("\/api", uploadRoutes\);/);
+
+    const uploadContent = fs.readFileSync(
+      path.join(targetDir, "src", "routes", "upload.js"),
+      "utf-8"
+    );
+    assert.match(uploadContent, /multer\.memoryStorage\(\)/);
+    assert.match(uploadContent, /fileSize:\s*MAX_UPLOAD_SIZE/);
+    assert.match(uploadContent, /fileFilter\(/);
+    assert.match(uploadContent, /ALLOWED_MIME_TYPES\.has\(file\.mimetype\)/);
+    assert.match(uploadContent, /status\(413\)/);
+    assert.match(uploadContent, /status\(400\)/);
+    assert.ok(fs.existsSync(path.join(targetDir, "test", "upload.test.js")));
+
+    const appUrl = pathToFileURL(path.join(targetDir, "src", "app.js")).href;
+    const { default: app } = await import(appUrl);
+    const request = supertest(app);
+
+    const accepted = await request
+      .post("/api/upload")
+      .attach("file", Buffer.from([0x89, 0x50, 0x4e, 0x47]), {
+        filename: "image.png",
+        contentType: "image/png",
+      });
+    assert.equal(accepted.status, 200);
+    assert.equal(accepted.body.success, true);
+    assert.equal(accepted.body.data.filename, "image.png");
+    assert.equal(accepted.body.data.size, 4);
+
+    const rejectedType = await request
+      .post("/api/upload")
+      .attach("file", Buffer.from("texte"), { filename: "note.txt", contentType: "text/plain" });
+    assert.equal(rejectedType.status, 400);
+    assert.equal(rejectedType.body.success, false);
+    assert.equal(rejectedType.body.code, "UNSUPPORTED_FILE_TYPE");
+
+    const rejectedSize = await request
+      .post("/api/upload")
+      .attach("file", Buffer.alloc(5 * 1024 * 1024 + 1), {
+        filename: "grand.png",
+        contentType: "image/png",
+      });
+    assert.equal(rejectedSize.status, 413);
+    assert.equal(rejectedSize.body.success, false);
+    assert.equal(rejectedSize.body.code, "LIMIT_FILE_SIZE");
+
+    const missing = await request.post("/api/upload");
+    assert.equal(missing.status, 400);
+    assert.equal(missing.body.code, "FILE_REQUIRED");
+
+    const generatedTest = spawnSync(process.execPath, ["--test", "test/upload.test.js"], {
+      cwd: targetDir,
+      encoding: "utf-8",
+      timeout: 60000,
+      env: { ...process.env, NODE_ENV: "test" },
+    });
+    assert.equal(generatedTest.status, 0, `${generatedTest.stdout}\n${generatedTest.stderr}`);
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
