@@ -30,6 +30,35 @@ server.on("error", (error) => {
   process.exit(1);
 });
 
+let isShuttingDown = false;
+
+function shutdown(signal) {
+  if (isShuttingDown) {
+    return;
+  }
+  isShuttingDown = true;
+  logger.info(`Signal ${signal} reçu, arrêt du serveur en cours...`);
+
+  const forceExitTimer = setTimeout(() => {
+    logger.error("Arrêt forcé : le serveur ne s'est pas arrêté dans les délais.");
+    process.exit(1);
+  }, 10_000);
+  forceExitTimer.unref();
+
+  server.close((error) => {
+    clearTimeout(forceExitTimer);
+    if (error) {
+      logger.error({ err: error }, "Erreur lors de l'arrêt du serveur");
+      process.exit(1);
+    }
+    logger.info("Serveur arrêté proprement.");
+    process.exit(0);
+  });
+}
+
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+
 process.on("unhandledRejection", (reason) => {
   logger.error({ err: reason }, "Promesse rejetée non gérée");
   server.close(() => process.exit(1));
