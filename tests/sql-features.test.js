@@ -53,6 +53,7 @@ async function assertSqlFeature({
   port,
   image,
   composeDbCheck,
+  databasePattern,
   repositoryPatterns,
   seedPattern,
 }) {
@@ -103,6 +104,13 @@ async function assertSqlFeature({
         serverContent.indexOf("const server = app.listen"),
       "La connexion à la base doit être attendue avant app.listen"
     );
+
+    const databaseContent = fs.readFileSync(
+      path.join(targetDir, "src", "config", "database.js"),
+      "utf-8"
+    );
+    assert.match(databaseContent, databasePattern);
+    assert.match(databaseContent, /export async function connectDatabase\(\)/);
 
     const repositoryContent = fs.readFileSync(
       path.join(targetDir, "src", "repositories", "SqlUserRepository.js"),
@@ -198,6 +206,7 @@ test("la feature postgres ajoute le pool, le repository SQL, les scripts et dock
     port: 5432,
     image: "postgres:17-alpine",
     composeDbCheck: /POSTGRES_DB: express_app/,
+    databasePattern: /new Pool\(/,
     repositoryPatterns: [
       /VALUES \(\$1, \$2, \$3, \$4\)/,
       /WHERE id = \$1/,
@@ -207,10 +216,50 @@ test("la feature postgres ajoute le pool, le repository SQL, les scripts et dock
   });
 });
 
-test("la feature postgres déclare les conflits avec les autres bases de données", async () => {
-  const registry = await loadFeatures();
-  const feature = registry.get("postgres");
-  for (const other of ["mysql", "mongoose", "sequelize"]) {
-    assert.ok(feature.conflicts.includes(other), `postgres doit être en conflit avec ${other}`);
+test("la feature mysql ajoute le pool, le repository SQL, les scripts et docker compose", async () => {
+  await assertSqlFeature({
+    id: "mysql",
+    driver: "mysql2",
+    version: "^3.27.0",
+    databaseLabel: "MySQL",
+    port: 3306,
+    image: "mysql:8.4",
+    composeDbCheck: /MYSQL_DATABASE: express_app/,
+    databasePattern: /createPool\(/,
+    repositoryPatterns: [
+      /VALUES \(\?, \?, \?, \?\)/,
+      /WHERE id = \?/,
+      /pool\.execute\(/,
+    ],
+    seedPattern: /ON DUPLICATE KEY UPDATE/,
+  });
+});
+
+test("les features postgres et mysql sont exclusives entre elles et avec mongoose et sequelize", async () => {
+  const base = makeTempDir();
+  try {
+    const targetDir = path.join(base, "mon-projet");
+    await assert.rejects(
+      generateProject({
+        projectName: "mon-projet",
+        packageName: "mon-projet",
+        targetDir,
+        features: ["postgres", "mysql"],
+      }),
+      /Features incompatibles/
+    );
+    assert.equal(fs.existsSync(targetDir), false);
+
+    const registry = await loadFeatures();
+    for (const id of ["postgres", "mysql"]) {
+      const feature = registry.get(id);
+      for (const other of ["postgres", "mysql", "mongoose", "sequelize"]) {
+        if (other !== id) {
+          assert.ok(feature.conflicts.includes(other), `${id} doit être en conflit avec ${other}`);
+        }
+      }
+    }
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
   }
 });
