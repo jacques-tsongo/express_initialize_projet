@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -11,6 +12,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, "..");
 const tmpRoot = path.join(projectRoot, ".tmp");
 
+process.env.NODE_ENV = "test";
+
 async function createGeneratedProject() {
   fs.mkdirSync(tmpRoot, { recursive: true });
   const base = fs.mkdtempSync(path.join(tmpRoot, "project-test-"));
@@ -21,6 +24,18 @@ async function createGeneratedProject() {
     targetDir,
   });
   return { base, targetDir };
+}
+
+function runInProduction(script) {
+  const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
+    cwd: projectRoot,
+    encoding: "utf-8",
+    env: { ...process.env, NODE_ENV: "production" },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const line = result.stdout.split(/\r?\n/).find((entry) => entry.startsWith("RESULT:"));
+  assert.ok(line, `Résultat introuvable dans la sortie : ${result.stdout}`);
+  return JSON.parse(line.slice("RESULT:".length));
 }
 
 test("les routes du projet généré répondent correctement", async () => {
@@ -62,17 +77,20 @@ test("les routes du projet généré répondent correctement", async () => {
     assert.equal(invalidJson.body.success, false);
     assert.equal(invalidJson.body.status, 400);
 
-    process.env.NODE_ENV = "production";
-    const prodInvalidJson = await supertest(app)
-      .post("/api/health")
-      .set("Content-Type", "application/json")
-      .send("{ json invalide");
+    const prodInvalidJson = runInProduction(`
+import supertest from "supertest";
+const { default: app } = await import(${JSON.stringify(appUrl)});
+const response = await supertest(app)
+  .post("/api/health")
+  .set("Content-Type", "application/json")
+  .send("{ json invalide");
+console.log("RESULT:" + JSON.stringify({ status: response.status, body: response.body }));
+`);
     assert.equal(prodInvalidJson.status, 400);
     assert.equal(prodInvalidJson.body.success, false);
     assert.equal(prodInvalidJson.body.error, undefined);
     assert.equal(prodInvalidJson.body.stack, undefined);
   } finally {
-    delete process.env.NODE_ENV;
     console.error = originalConsoleError;
     fs.rmSync(base, { recursive: true, force: true });
   }
@@ -86,11 +104,12 @@ test("le gestionnaire d'erreurs web affiche une vue d'erreur avec le bon code", 
     const errorHandlerUrl = pathToFileURL(
       path.join(targetDir, "src", "middlewares", "errorHandler.js")
     ).href;
+    const viewsDir = path.join(targetDir, "src", "views");
     const { errorHandler } = await import(errorHandlerUrl);
 
     const app = express();
     app.set("view engine", "ejs");
-    app.set("views", path.join(targetDir, "src", "views"));
+    app.set("views", viewsDir);
     app.get("/boom", () => {
       throw new Error("secret interne");
     });
@@ -101,38 +120,47 @@ test("le gestionnaire d'erreurs web affiche une vue d'erreur avec le bon code", 
     assert.match(response.text, /<p class="error-code">500<\/p>/);
     assert.doesNotMatch(response.text, /<p class="error-code">404<\/p>/);
 
-    process.env.NODE_ENV = "production";
-    const prodResponse = await supertest(app).get("/boom");
+    const prodResponse = runInProduction(`
+import express from "express";
+import supertest from "supertest";
+const { errorHandler } = await import(${JSON.stringify(errorHandlerUrl)});
+const app = express();
+app.set("view engine", "ejs");
+app.set("views", ${JSON.stringify(viewsDir)});
+app.get("/boom", () => {
+  throw new Error("secret interne");
+});
+app.use(errorHandler);
+const response = await supertest(app).get("/boom");
+console.log("RESULT:" + JSON.stringify({ status: response.status, text: response.text }));
+`);
     assert.equal(prodResponse.status, 500);
     assert.match(prodResponse.text, /<p class="error-code">500<\/p>/);
     assert.doesNotMatch(prodResponse.text, /secret interne/);
   } finally {
-    delete process.env.NODE_ENV;
     console.error = originalConsoleError;
     fs.rmSync(base, { recursive: true, force: true });
   }
 });
 
-test("le gestionnaire d'erreurs délègue si les en-têtes sont déjà envoyés", () => {
+test("le gestionnaire d'erreurs délègue si les en-têtes sont déjà envoyés", async () => {
   const originalConsoleError = console.error;
   console.error = () => {};
-  return (async () => {
-    try {
-      const { errorHandler } = await import(
-        pathToFileURL(
-          path.join(projectRoot, "templates", "base", "src", "middlewares", "errorHandler.js")
-        ).href
-      );
-      assert.equal(errorHandler.length, 4);
-      const err = new Error("boom");
-      let received = null;
-      const res = { headersSent: true };
-      errorHandler(err, { originalUrl: "/", method: "GET" }, res, (value) => {
-        received = value;
-      });
-      assert.equal(received, err);
-    } finally {
-      console.error = originalConsoleError;
-    }
-  })();
+  try {
+    const { errorHandler } = await import(
+      pathToFileURL(
+        path.join(projectRoot, "templates", "base", "src", "middlewares", "errorHandler.js")
+      ).href
+    );
+    assert.equal(errorHandler.length, 4);
+    const err = new Error("boom");
+    let received = null;
+    const res = { headersSent: true };
+    errorHandler(err, { originalUrl: "/", method: "GET" }, res, (value) => {
+      received = value;
+    });
+    assert.equal(received, err);
+  } finally {
+    console.error = originalConsoleError;
+  }
 });

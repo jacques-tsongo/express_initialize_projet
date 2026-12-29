@@ -1,3 +1,5 @@
+import { env } from "../config/env.js";
+
 export function errorHandler(err, req, res, next) {
   if (res.headersSent) {
     return next(err);
@@ -11,7 +13,7 @@ export function errorHandler(err, req, res, next) {
         : 500;
 
   const isApiRoute = req.originalUrl.startsWith("/api") || !req.app.get("view engine");
-  const isProduction = process.env.NODE_ENV === "production";
+  const isProduction = env.isProduction;
 
   console.error(
     `[error] ${req.method} ${req.originalUrl} -> ${statusCode} : ${err.message}`,
@@ -36,7 +38,7 @@ export function errorHandler(err, req, res, next) {
 
   return res.status(statusCode).render("error", {
     title: statusCode === 404 ? "Page introuvable" : statusCode >= 500 ? "Erreur serveur" : "Requête invalide",
-    appName: process.env.APP_NAME || "My Express Application",
+    appName: env.appName,
     path: req.originalUrl,
     code: statusCode,
     message,

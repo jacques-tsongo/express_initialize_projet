@@ -1,3 +1,5 @@
+import { env } from "../config/env.js";
+
 export function notFoundHandler(req, res, next) {
   const isApiRoute = req.originalUrl.startsWith("/api") || !req.app.get("view engine");
 
@@ -12,7 +14,7 @@ export function notFoundHandler(req, res, next) {
 
   return res.status(404).render("404", {
     title: "Page introuvable",
-    appName: process.env.APP_NAME || "My Express Application",
+    appName: env.appName,
     path: req.originalUrl,
   });
 }

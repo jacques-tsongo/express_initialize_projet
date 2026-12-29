@@ -1,15 +1,22 @@
-import "dotenv/config";
-import app from "./app.js";
-import { appConfig } from "./config/app.config.js";
+let env;
+let app;
 
-const PORT = appConfig.port;
+try {
+  ({ env } = await import("./config/env.js"));
+  ({ default: app } = await import("./app.js"));
+} catch (error) {
+  console.error(`❌ ${error.message}`);
+  process.exit(1);
+}
+
+const PORT = env.port;
 
 // @inject:startup
 
 const server = app.listen(PORT, () => {
-  console.log(`✅ ${appConfig.name} est démarré.`);
+  console.log(`✅ ${env.appName} est démarré.`);
   console.log(`➡️  Serveur en cours d'exécution sur http://localhost:${PORT}`);
-  console.log(`➡️  Environnement : ${appConfig.env}`);
+  console.log(`➡️  Environnement : ${env.nodeEnv}`);
 });
 
 server.on("error", (error) => {
