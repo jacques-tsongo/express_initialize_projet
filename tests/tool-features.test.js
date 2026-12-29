@@ -255,3 +255,75 @@ test("la feature mail ajoute le service Nodemailer et un exemple d'envoi testabl
     fs.rmSync(base, { recursive: true, force: true });
   }
 });
+
+test("la feature swagger documente exactement les routes API existantes sur /api-docs", async () => {
+  const { base, targetDir, result } = await generateToolProject(["swagger", "upload", "mail"]);
+  try {
+    assert.deepEqual([...result.features].sort(), ["mail", "swagger", "upload"]);
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(targetDir, "package.json"), "utf-8"));
+    assert.equal(pkg.dependencies["swagger-ui-express"], "^5.0.1");
+
+    const appContent = fs.readFileSync(path.join(targetDir, "src", "app.js"), "utf-8");
+    assert.doesNotMatch(appContent, /@inject:/);
+    assert.match(
+      appContent,
+      /import docsRoutes, \{ openApiDocumentHandler \} from "\.\/routes\/docs\.js";/
+    );
+    assert.match(appContent, /app\.get\("\/api-docs\.json", openApiDocumentHandler\);/);
+    assert.match(appContent, /app\.use\("\/api-docs", docsRoutes\);/);
+
+    assert.ok(fs.existsSync(path.join(targetDir, "src", "docs", "swagger.js")));
+    assert.ok(fs.existsSync(path.join(targetDir, "src", "routes", "docs.js")));
+    assert.ok(fs.existsSync(path.join(targetDir, "test", "swagger.test.js")));
+
+    const appUrl = pathToFileURL(path.join(targetDir, "src", "app.js")).href;
+    const { default: app } = await import(appUrl);
+    const request = supertest(app);
+
+    const expectedPaths = [
+      "/api/health",
+      "/api/mail/example",
+      "/api/upload",
+      "/api/users",
+      "/api/users/{id}",
+    ];
+    const expectedMethods = {
+      "/api/health": ["get"],
+      "/api/mail/example": ["post"],
+      "/api/upload": ["post"],
+      "/api/users": ["get", "post"],
+      "/api/users/{id}": ["delete", "get", "put"],
+    };
+
+    for (const endpoint of ["/api-docs/json", "/api-docs/swagger.json", "/api-docs.json"]) {
+      const response = await request.get(endpoint);
+      assert.equal(response.status, 200);
+      assert.equal(response.body.openapi, "3.0.3");
+      assert.deepEqual(Object.keys(response.body.paths), expectedPaths);
+      for (const expectedPath of expectedPaths) {
+        assert.deepEqual(
+          Object.keys(response.body.paths[expectedPath]),
+          expectedMethods[expectedPath]
+        );
+      }
+      assert.equal(response.body.paths["/"], undefined);
+      assert.equal(response.body.paths["/home"], undefined);
+    }
+
+    const ui = await request.get("/api-docs");
+    assert.equal(ui.status, 200);
+    assert.match(ui.headers["content-type"], /text\/html/);
+    assert.match(ui.text, /swagger-ui/);
+
+    const generatedTest = spawnSync(process.execPath, ["--test", "test/swagger.test.js"], {
+      cwd: targetDir,
+      encoding: "utf-8",
+      timeout: 60000,
+      env: { ...process.env, NODE_ENV: "test" },
+    });
+    assert.equal(generatedTest.status, 0, `${generatedTest.stdout}\n${generatedTest.stderr}`);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
