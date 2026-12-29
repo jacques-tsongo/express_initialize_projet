@@ -35,5 +35,8 @@
     "scaffold"
   ],
   "author": "Jacques Tsongo",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "@clack/prompts": "^1.9.1"
+  }
 }
