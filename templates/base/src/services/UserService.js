@@ -38,7 +38,7 @@ function validateUserInput(payload) {
 }
 
 function isUniqueViolation(error) {
-  return error?.code === "23505" || error?.code === "ER_DUP_ENTRY";
+  return error?.code === "23505" || error?.code === "ER_DUP_ENTRY" || error?.code === 11000;
 }
 
 async function assertEmailAvailable(email, ignoredId) {
