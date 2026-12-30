@@ -19,7 +19,7 @@ export default {
   inject: {
     "user-repository-imports":
       'import { SequelizeUserRepository } from "./SequelizeUserRepository.js";',
-    "user-repository-implementation": "UserRepositoryImplementation = SequelizeUserRepository;",
+    "user-repository-implementation": "selected: SequelizeUserRepository,",
     "user-test-cleanup": [
       'import { after } from "node:test";',
       'import { closeDatabase } from "../src/config/database.js";',

@@ -94,7 +94,7 @@ async function assertSqlFeature({
       repositoryEntry,
       /import \{ SqlUserRepository \} from "\.\/SqlUserRepository\.js";/
     );
-    assert.match(repositoryEntry, /UserRepositoryImplementation = SqlUserRepository;/);
+    assert.match(repositoryEntry, /selected: SqlUserRepository,/);
 
     const usersTestContent = fs.readFileSync(
       path.join(targetDir, "test", "users.test.js"),

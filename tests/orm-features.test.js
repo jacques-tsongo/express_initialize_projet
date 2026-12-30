@@ -80,10 +80,7 @@ test("la feature mongoose ajoute le modèle, le repository, le seed et docker co
       repositoryEntry,
       /import \{ MongooseUserRepository \} from "\.\/MongooseUserRepository\.js";/
     );
-    assert.match(
-      repositoryEntry,
-      /UserRepositoryImplementation = MongooseUserRepository;/
-    );
+    assert.match(repositoryEntry, /selected: MongooseUserRepository,/);
 
     const usersTestContent = fs.readFileSync(
       path.join(targetDir, "test", "users.test.js"),
@@ -347,10 +344,7 @@ async function assertSequelizeVariant({
       repositoryEntry,
       /import \{ SequelizeUserRepository \} from "\.\/SequelizeUserRepository\.js";/
     );
-    assert.match(
-      repositoryEntry,
-      /UserRepositoryImplementation = SequelizeUserRepository;/
-    );
+    assert.match(repositoryEntry, /selected: SequelizeUserRepository,/);
 
     const usersTestContent = fs.readFileSync(
       path.join(targetDir, "test", "users.test.js"),

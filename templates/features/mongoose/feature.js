@@ -13,7 +13,7 @@ export default {
   },
   inject: {
     "user-repository-imports": 'import { MongooseUserRepository } from "./MongooseUserRepository.js";',
-    "user-repository-implementation": "UserRepositoryImplementation = MongooseUserRepository;",
+    "user-repository-implementation": "selected: MongooseUserRepository,",
     "user-test-cleanup": [
       'import { after } from "node:test";',
       'import { closeDatabase } from "../src/config/database.js";',

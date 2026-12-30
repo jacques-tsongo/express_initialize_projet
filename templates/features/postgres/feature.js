@@ -18,7 +18,7 @@ export default {
   },
   inject: {
     "user-repository-imports": 'import { SqlUserRepository } from "./SqlUserRepository.js";',
-    "user-repository-implementation": "UserRepositoryImplementation = SqlUserRepository;",
+    "user-repository-implementation": "selected: SqlUserRepository,",
     "user-test-cleanup": [
       'import { after } from "node:test";',
       'import { closeDatabase } from "../src/config/database.js";',
