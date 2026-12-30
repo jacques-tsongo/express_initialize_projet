@@ -61,11 +61,69 @@ Les tests couvrent :
   Swagger UI `/api-docs` documentant exactement les routes `/api` existantes (y compris
   `upload` et `mail`), `ecosystem.config.cjs` PM2 cohérent avec `.env`, `Dockerfile`
   non-root et `.dockerignore`, workflow GitHub Actions lançant lint et tests ;
+- le README généré : absence des sections et fichiers des features non choisies, structure
+  conforme aux fichiers écrits, formatage Prettier avec `eslint-prettier` ;
 - le fonctionnement des routes du projet généré (après installation des dépendances) ;
 - les tests du projet généré (`test/env.test.js`, `test/api.test.js`,
   `test/users.test.js`, `test/web.test.js`, et `test/userValidation.test.js` avec une
   feature de validation) ;
 - la présence du template dans le package (`npm pack --dry-run`).
+
+## Test en matrice
+
+```bash
+npm run test:matrix
+node scripts/matrix.js --list
+node scripts/matrix.js --only web-socle,web-postgres-zod-outils
+```
+
+Le script `scripts/matrix.js` génère chaque scénario avec le CLI, installe les
+dépendances, lance `npm run lint` et `npm run format:check` si `eslint-prettier` est
+présent, applique `db:migrate` et `db:seed` si le scénario a une base de données, lance
+`npm test`, démarre `src/server.js` sur un port libre et vérifie `GET /api/health`.
+
+Scénarios couverts : socle `web` et `api`, `postgres` + `zod` + tous les outils,
+`mysql` + `express-validator` + tous les outils, `mongoose` + `zod`, `sequelize`
+(dialectes `postgres` et `mysql`) avec les validateurs.
+
+Les bases sont détectées par une sonde TCP (valeurs par défaut : `localhost`, ports
+`5432`, `3306` et `27017`). Si la base est injoignable, le scénario est marqué ignoré
+après génération, installation et lint. Surcharges disponibles : `MATRIX_DB_HOST`,
+`MATRIX_DB_PORT`, `MATRIX_DB_USER`, `MATRIX_DB_PASSWORD`, `MATRIX_DB_NAME`, préfixes
+spécifiques `MATRIX_POSTGRES_*`, `MATRIX_MYSQL_*`, `MATRIX_SEQUELIZE_POSTGRES_*`,
+`MATRIX_SEQUELIZE_MYSQL_*`, et `MATRIX_MONGODB_URI` (ou `MATRIX_MONGOOSE_URI`).
+
+Le script affiche un rapport final (réussis, échecs, ignorés) et renvoie le code `1` dès
+qu'un scénario échoue. Le dossier temporaire est supprimé, sauf avec `--keep`.
+
+## Intégration continue du générateur
+
+Le workflow `.github/workflows/ci.yml` exécute :
+
+- `npm ci` puis `npm test` sur Ubuntu, Windows et macOS avec Node.js 22 et 24 ;
+- `npm ci` puis `npm run test:matrix` sur Ubuntu avec Node.js 22 (sans serveur de base de
+  données, les scénarios correspondants restent vérifiés jusqu'au lint puis sont ignorés).
+
+## README du projet généré
+
+`templates/base/README.md` contient des blocs conditionnels supprimés par le générateur
+quand la feature ou le template n'est pas choisi :
+
+```markdown
+<!-- @feature:swagger -->
+...contenu conservé si la feature swagger est sélectionnée...
+<!-- /@feature:swagger -->
+<!-- @not-feature:postgres,mysql,mongoose,sequelize -->
+...contenu conservé si aucune de ces features n'est sélectionnée...
+<!-- /@not-feature:postgres,mysql,mongoose,sequelize -->
+<!-- @template:web -->
+...contenu conservé pour le template web uniquement...
+<!-- /@template:web -->
+```
+
+Plusieurs identifiants séparés par des virgules fonctionnent avec « au moins un » pour
+`@feature` et « aucun » pour `@not-feature`. La ligne `<!-- @structure -->` est remplacée
+par l'arborescence réelle des fichiers générés.
 
 ## Validation d'un projet avec base de données
 
@@ -121,6 +179,22 @@ si Docker n'est pas disponible localement ; `pm2` peut être lancé avec
 
 ```bash
 npm pack --dry-run
+npm pack
+```
+
+Pour valider l'archive réellement publiée, installez le fichier `.tgz` dans un dossier
+vide, générez un projet avec le CLI du package installé, puis lancez installation, lint,
+tests, démarrage du serveur et `GET /api/health` :
+
+```bash
+mkdir test-package && cd test-package
+npm init -y
+npm install ../create-new-project-express-2.0.0.tgz
+npx create-new-project-express mon-projet --yes --no-git
+cd mon-projet
+npm run lint
+npm test
+npm run dev
 ```
 
 ## Publication (plus tard)

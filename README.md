@@ -83,6 +83,8 @@ Ouvrez ensuite [http://localhost:3000](http://localhost:3000).
 - Sécurité : `helmet` avec CSP pour Google Fonts et les ressources locales, `cors` restreint aux origines de `CORS_ORIGINS`, limitation à 100 requêtes par 15 minutes sur `/api`
 - Journaux structurés avec `pino` et `pino-http` (`pino-pretty` en développement)
 - Tests du projet généré (`node --test` + `supertest`) dans `test/`
+- Un `README.md` qui ne décrit que les features réellement choisies, avec une structure
+  du projet générée à partir des fichiers écrits
 - Une feature de validation optionnelle : `zod` ou `express-validator`, qui ajoute
   `src/middlewares/userValidation.js` et ses tests unitaires
 - Des features de base de données optionnelles : `postgres` (`pg`), `mysql` (`mysql2`),
@@ -343,32 +345,58 @@ Aucune base de données n'est imposée.
 # Lancer les tests
 npm test
 
-# Tester la génération en local
-node bin/index.js mon-projet-test --yes --no-install
+# Lancer le test en matrice (génération, installation, lint, tests, serveur)
+npm run test:matrix
+
+# Lister les scénarios de la matrice
+node scripts/matrix.js --list
 
 # Vérifier le contenu du package npm
 npm pack --dry-run
 ```
 
+Le test en matrice (`scripts/matrix.js`) couvre le socle web et api, chaque base de
+données (`postgres`, `mysql`, `mongoose`, `sequelize` avec ses dialectes `postgres` et
+`mysql`), chaque validateur (`zod`, `express-validator`) et tous les outils (`--tools`).
+Pour chaque scénario, il génère le projet via le CLI, installe les dépendances, lance le
+lint et `format:check` si `eslint-prettier` est choisi, applique migration et seed si
+nécessaire, lance les tests, démarre le serveur puis appelle `GET /api/health`.
+
+Les scénarios dont la base de données est injoignable sont signalés comme ignorés
+(génération, installation et lint restent vérifiés). La connexion peut être adaptée avec
+`MATRIX_DB_*`, `MATRIX_POSTGRES_*`, `MATRIX_MYSQL_*`, `MATRIX_SEQUELIZE_POSTGRES_*`,
+`MATRIX_SEQUELIZE_MYSQL_*` et `MATRIX_MONGODB_URI`. Options : `--only <a,b>`, `--list`,
+`--keep`.
+
+Le workflow GitHub Actions `.github/workflows/ci.yml` lance `npm test` sur Ubuntu, Windows
+et macOS avec Node.js 22 et 24, ainsi que `npm run test:matrix` sur Ubuntu avec Node.js 22.
+
 ## Structure du dépôt générateur
 
 ```text
 .
+├── .github/
+│   └── workflows/
+│       └── ci.yml        # CI du générateur (3 OS, Node.js 22 et 24)
 ├── bin/
 │   └── index.js          # Point d'entrée CLI
 ├── src/
 │   ├── cli.js            # Analyse des arguments et orchestration
 │   ├── generator.js      # Copie du template et génération
 │   └── validator.js      # Validation du nom et du dossier cible
+├── scripts/
+│   └── matrix.js         # Test en matrice des combinaisons de features
 ├── templates/
 │   ├── base/             # Socle du projet généré
 │   └── features/         # Features optionnelles (base de données, validation, outils)
 ├── tests/                # Tests automatisés (node:test)
 ├── docs/
+├── CHANGELOG.md
+├── LICENSE
 ├── package.json
 └── README.md
 ```
 
 ## Licence
 
-MIT
+MIT (voir [LICENSE](LICENSE)).
