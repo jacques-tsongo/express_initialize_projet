@@ -63,7 +63,8 @@ export async function connectDatabase() {
     await pool.query("SELECT 1");
   } catch (error) {
     throw new Error(
-      `Connexion à PostgreSQL impossible (${dbConfig.host}:${dbConfig.port}/${dbConfig.database}) : ${error.message}. Vérifiez que la base est démarrée (docker compose up -d) et les variables DB_* du fichier .env.`
+      `Connexion à PostgreSQL impossible (${dbConfig.host}:${dbConfig.port}/${dbConfig.database}) : ${error.message}. Vérifiez que la base est démarrée (docker compose up -d) et les variables DB_* du fichier .env.`,
+      { cause: error }
     );
   }
 }

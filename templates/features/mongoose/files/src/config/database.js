@@ -19,7 +19,9 @@ export function loadDatabaseConfig(source = process.env) {
   const uri = readValue(source, "MONGODB_URI", DEFAULT_MONGODB_URI);
 
   if (!MONGODB_URI_PATTERN.test(uri)) {
-    errors.push('MONGODB_URI doit être une URI valide commençant par "mongodb://" ou "mongodb+srv://".');
+    errors.push(
+      'MONGODB_URI doit être une URI valide commençant par "mongodb://" ou "mongodb+srv://".'
+    );
   }
 
   if (errors.length > 0) {
@@ -58,7 +60,8 @@ export async function connectDatabase() {
   } catch (error) {
     await mongoose.disconnect().catch(() => {});
     throw new Error(
-      `Connexion à MongoDB impossible (${redactMongoUri(dbConfig.uri)}) : ${error.message}. Vérifiez que la base est démarrée (docker compose up -d) et la variable MONGODB_URI du fichier .env.`
+      `Connexion à MongoDB impossible (${redactMongoUri(dbConfig.uri)}) : ${error.message}. Vérifiez que la base est démarrée (docker compose up -d) et la variable MONGODB_URI du fichier .env.`,
+      { cause: error }
     );
   }
 }

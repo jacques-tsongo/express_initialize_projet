@@ -72,7 +72,8 @@ export async function connectDatabase() {
     await sequelize.authenticate();
   } catch (error) {
     throw new Error(
-      `Connexion à ${DIALECT_LABELS[dialect]} impossible (${dbConfig.host}:${dbConfig.port}/${dbConfig.database}) : ${error.message}. Vérifiez que la base est démarrée (docker compose up -d) et les variables DB_* du fichier .env.`
+      `Connexion à ${DIALECT_LABELS[dialect]} impossible (${dbConfig.host}:${dbConfig.port}/${dbConfig.database}) : ${error.message}. Vérifiez que la base est démarrée (docker compose up -d) et les variables DB_* du fichier .env.`,
+      { cause: error }
     );
   }
 }
