@@ -6,8 +6,13 @@ export default {
     "express-validator": "^7.3.2",
   },
   inject: {
-    "api-imports":
-      'import { validateListUsers, validateCreateUser, validateUpdateUser } from "../middlewares/userValidation.js";',
+    "api-imports": [
+      "import {",
+      "  validateListUsers,",
+      "  validateCreateUser,",
+      "  validateUpdateUser,",
+      '} from "../middlewares/userValidation.js";',
+    ],
     "api-user-validators": [
       "userValidators.list.push(validateListUsers);",
       "userValidators.create.push(validateCreateUser);",

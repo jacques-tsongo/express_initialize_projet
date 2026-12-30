@@ -39,7 +39,7 @@ async function assertUsersCrudWithValidator(validatorId, dependencyName, depende
     assert.doesNotMatch(routesContent, /@inject:/);
     assert.match(
       routesContent,
-      /import \{ validateListUsers, validateCreateUser, validateUpdateUser \} from "\.\.\/middlewares\/userValidation\.js";/
+      /import \{\s+validateListUsers,\s+validateCreateUser,\s+validateUpdateUser,\s+\} from "\.\.\/middlewares\/userValidation\.js";/
     );
     assert.match(routesContent, /userValidators\.list\.push\(validateListUsers\);/);
     assert.match(routesContent, /userValidators\.create\.push\(validateCreateUser\);/);

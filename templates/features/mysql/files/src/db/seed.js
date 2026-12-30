@@ -30,12 +30,7 @@ try {
   await database.connectDatabase();
 
   for (const user of SEED_USERS) {
-    await database.pool.execute(INSERT_USER_SQL, [
-      user.id,
-      user.name,
-      user.email,
-      user.role,
-    ]);
+    await database.pool.execute(INSERT_USER_SQL, [user.id, user.name, user.email, user.role]);
   }
 
   await database.closeDatabase();

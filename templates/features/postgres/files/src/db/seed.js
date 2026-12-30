@@ -32,12 +32,7 @@ try {
   let inserted = 0;
 
   for (const user of SEED_USERS) {
-    const rows = await database.query(INSERT_USER_SQL, [
-      user.id,
-      user.name,
-      user.email,
-      user.role,
-    ]);
+    const rows = await database.query(INSERT_USER_SQL, [user.id, user.name, user.email, user.role]);
     inserted += rows.length;
   }
 
