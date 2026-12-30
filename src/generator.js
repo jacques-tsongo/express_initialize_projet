@@ -645,6 +645,110 @@ function applyApiTemplate(files) {
   }
 }
 
+const README_OPEN_REGEX = /^[ \t]*<!--[ \t]*@(feature|not-feature|template):([^>]*?)[ \t]*-->[ \t]*$/;
+const README_CLOSE_REGEX = /^[ \t]*<!--[ \t]*\/@?(?:feature|not-feature|template)(?::[^>]*)?[ \t]*-->[ \t]*$/;
+const README_STRUCTURE_REGEX = /^[ \t]*<!--[ \t]*@structure[ \t]*-->[ \t]*$/;
+
+function compareNames(a, b) {
+  if (a < b) {
+    return -1;
+  }
+  if (a > b) {
+    return 1;
+  }
+  return 0;
+}
+
+function buildReadmeTree(paths) {
+  const root = { dirs: new Map(), files: [] };
+  for (const rel of paths) {
+    const parts = rel.split("/");
+    let node = root;
+    for (let index = 0; index < parts.length - 1; index += 1) {
+      const name = parts[index];
+      if (!node.dirs.has(name)) {
+        node.dirs.set(name, { dirs: new Map(), files: [] });
+      }
+      node = node.dirs.get(name);
+    }
+    node.files.push(parts[parts.length - 1]);
+  }
+
+  const lines = ["."];
+  const renderChildren = (node, prefix) => {
+    const entries = [
+      ...[...node.dirs.keys()].sort(compareNames).map((name) => ({
+        name: `${name}/`,
+        dir: node.dirs.get(name),
+      })),
+      ...[...node.files].sort(compareNames).map((name) => ({ name, dir: null })),
+    ];
+    entries.forEach((entry, index) => {
+      const last = index === entries.length - 1;
+      lines.push(`${prefix}${last ? "└── " : "├── "}${entry.name}`);
+      if (entry.dir) {
+        renderChildren(entry.dir, `${prefix}${last ? "    " : "│   "}`);
+      }
+    });
+  };
+  renderChildren(root, "");
+  return lines;
+}
+
+function evaluateReadmeCondition(kind, spec, featureIds, template) {
+  if (kind === "template") {
+    return spec.trim() === template;
+  }
+  const ids = spec
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+  const anySelected = ids.some((id) => featureIds.has(id));
+  return kind === "not-feature" ? !anySelected : anySelected;
+}
+
+function renderReadme(content, { featureIds, template, paths }) {
+  const eol = content.includes("\r\n") ? "\r\n" : "\n";
+  const lines = content.split(eol);
+  const output = [];
+  const stack = [];
+
+  for (const line of lines) {
+    const open = line.match(README_OPEN_REGEX);
+    if (open) {
+      stack.push(evaluateReadmeCondition(open[1], open[2], featureIds, template));
+      continue;
+    }
+    if (README_CLOSE_REGEX.test(line)) {
+      if (stack.length === 0) {
+        throw new Error("Bloc conditionnel README fermé sans ouverture.");
+      }
+      stack.pop();
+      continue;
+    }
+    if (!stack.every(Boolean)) {
+      continue;
+    }
+    if (README_STRUCTURE_REGEX.test(line)) {
+      output.push(...buildReadmeTree(paths));
+      continue;
+    }
+    output.push(line);
+  }
+  if (stack.length > 0) {
+    throw new Error("Bloc conditionnel README non fermé.");
+  }
+
+  const collapsed = collapseBlankLines(output);
+  while (collapsed.length > 0 && collapsed[collapsed.length - 1].trim() === "") {
+    collapsed.pop();
+  }
+  while (collapsed.length > 0 && collapsed[0].trim() === "") {
+    collapsed.shift();
+  }
+  return `${collapsed.join(eol)}${eol}`;
+}
+
 function composeProject({ projectName, packageName, targetDir, baseDir, features, template }) {
   if (!fs.existsSync(baseDir)) {
     throw new Error(`Template introuvable: ${baseDir}`);
@@ -764,6 +868,19 @@ function composeProject({ projectName, packageName, targetDir, baseDir, features
     owner: { type: "generator" },
     data: Buffer.from(envText, "utf-8"),
   });
+
+  const readmeEntry = files.get("README.md");
+  if (readmeEntry) {
+    const rendered = renderReadme(readmeEntry.data.toString("utf-8"), {
+      featureIds: new Set(features.map((feature) => feature.id)),
+      template,
+      paths: [...files.keys()],
+    });
+    files.set("README.md", {
+      owner: readmeEntry.owner,
+      data: Buffer.from(rendered, "utf-8"),
+    });
+  }
 
   return { files, pkg };
 }
