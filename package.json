@@ -1,23 +1,53 @@
 {
-  "name": "create-new-project-express",
-  "version": "1.0.1",
+  "name": "create-express-ejs-generate",
+  "version": "1.0.0",
   "description": "Générateur CLI pour créer des projets Node.js + Express.js + EJS préconfigurés (architecture MVC simple).",
   "type": "module",
   "bin": {
-    "create-new-project-express": "./bin/index.js"
+    "create-express-ejs-generate": "bin/index.js"
   },
   "files": [
     "bin/",
     "src/",
     "templates/",
+    "CHANGELOG.md",
+    "LICENSE",
     "README.md"
   ],
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22"
   },
   "scripts": {
     "test": "node --test",
-    "test:watch": "node --test --watch"
+    "test:watch": "node --test --watch",
+    "test:matrix": "node scripts/matrix.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "cors": "^2.8.6",
+    "dotenv": "^16.6.1",
+    "ejs": "^3.1.10",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.7.6",
+    "express-validator": "^7.3.2",
+    "globals": "^17.15.1",
+    "helmet": "^9.0.0",
+    "mongoose": "^9.13.7",
+    "multer": "^2.5.0",
+    "mysql2": "^3.27.0",
+    "nodemailer": "^11.4.1",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "pino-pretty": "^13.2.0",
+    "prettier": "^3.10.3",
+    "sequelize": "^6.37.8",
+    "supertest": "^7.3.2",
+    "swagger-ui-express": "^5.0.1",
+    "umzug": "^3.8.3",
+    "zod": "^4.6.7"
   },
   "keywords": [
     "create",
@@ -30,13 +60,5 @@
     "scaffold"
   ],
   "author": "Jacques Tsongo",
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/jacques-tsongo/express_initialize_projet.git"
-  },
-  "homepage": "https://github.com/jacques-tsongo/express_initialize_projet#readme",
-  "bugs": {
-    "url": "https://github.com/jacques-tsongo/express_initialize_projet/issues"
-  }
+  "license": "MIT"
 }
