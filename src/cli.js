@@ -97,14 +97,8 @@ export function parseCliArgs(argv) {
   }
 
   return {
-<<<<<<< HEAD
     ...values,
     projectName: positionals[0],
-=======
-    help: flags.has("-h") || flags.has("--help"),
-    version: flags.has("-v") || flags.has("--version"),
-    projectName: positional.join(" ") || undefined,
->>>>>>> origin/main
   };
 }
 
@@ -256,7 +250,6 @@ export async function run(argv) {
     return;
   }
 
-<<<<<<< HEAD
   const templateOption = validateTemplateOption(values.template);
   const pmOption = values.pm === undefined ? undefined : resolvePackageManager(values.pm);
 
@@ -318,11 +311,6 @@ export async function run(argv) {
       }
       projectName = answer.value;
     }
-=======
-  if (!projectName) {
-    printHelp();
-    throw new Error("Le nom du projet est requis.");
->>>>>>> origin/main
   }
 
   const nameCheck = validateProjectName(projectName);

@@ -1,4 +1,4 @@
-# Guide de développement
+# Guide de développement (générateur)
 
 ## Prérequis
 
@@ -21,17 +21,11 @@ npm test
 npm run dev
 ```
 
-<<<<<<< HEAD
 Le projet généré contient ses propres tests (`test/env.test.js`, `test/api.test.js`,
 `test/users.test.js` et `test/web.test.js` pour le template web). Avec une feature de
 validation, il ajoute `test/userValidation.test.js`. Avec les features d'outils, il ajoute
 `test/upload.test.js`, `test/mail.test.js`, `test/swagger.test.js`, `test/pm2.test.js`,
 `test/docker.test.js` et `test/ci.test.js` selon les outils choisis.
-=======
-Le package est nommé `create-new-project-express`. Une fois publié, les commandes
-utilisateur sont `npm create new-project-express <nom-du-projet>` et
-`npx create-new-project-express <nom-du-projet>`.
->>>>>>> origin/main
 
 ## Tests automatisés
 
@@ -206,7 +200,7 @@ npm run dev
 ## Publication (plus tard)
 
 La publication npm n'est pas effectuée dans ce travail. Quand elle sera souhaitée :
-1. vérifier la version dans `package.json` et que `create-new-project-express` est disponible ;
+1. vérifier la version dans `package.json` ;
 2. exécuter `npm test` ;
 3. exécuter `npm pack --dry-run` ;
-4. se connecter avec `npm login`, puis publier avec `npm publish`.
+4. puis `npm publish` (avec les accès appropriés).
