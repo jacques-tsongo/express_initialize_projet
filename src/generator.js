@@ -153,7 +153,6 @@ function normalizeFeatureOption(raw, featureId) {
     return null;
   }
 
-<<<<<<< HEAD
   const option = raw.option;
   if (!option || typeof option !== "object" || Array.isArray(option)) {
     throw new Error(`Le champ "option" de la feature "${featureId}" doit être un objet.`);
@@ -167,22 +166,6 @@ function normalizeFeatureOption(raw, featureId) {
     typeof option.question === "string" && option.question.trim()
       ? option.question.trim()
       : `Option ${key} :`;
-=======
-  if (fs.existsSync(targetDir)) {
-    throw new Error(`Le dossier cible existe déjà: ${targetDir}`);
-  }
-
-  fs.mkdirSync(targetDir, { recursive: true });
-  try {
-    copyTemplate(templateDir, targetDir);
-    updatePackageJson(targetDir, packageName);
-    createEnvFile(targetDir);
-    finalizeGitignore(targetDir);
-  } catch (error) {
-    fs.rmSync(targetDir, { recursive: true, force: true });
-    throw error;
-  }
->>>>>>> origin/main
 
   if (!Array.isArray(option.choices) || option.choices.length === 0) {
     throw new Error(`Le champ "option.choices" de la feature "${featureId}" doit être un tableau non vide.`);
